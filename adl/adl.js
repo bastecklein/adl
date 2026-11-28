@@ -188,6 +188,7 @@ function updatePlatformClasses() {
     root.classList.toggle("adl-linux", useLinuxStyle());
     root.classList.toggle("adl-wco", isWcoActive());
     root.classList.toggle("adl-wco-simulated", simulatedWco);
+    root.classList.toggle("adl-transparent-window", transparentWindow && !useLinuxStyle());
     root.setAttribute("data-adl-platform", getPlatform());
 }
 
@@ -220,6 +221,10 @@ if(window.wacUtils2) {
     window.wacUtils2.ipcInvoke("supportsTransparency", null).then(function(supports) {
         if(supports) {
             transparentWindow = true;
+
+            if(adlIsInit) {
+                setupDynamicStyles();
+            }
         }
     });
 }

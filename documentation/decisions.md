@@ -351,3 +351,18 @@ controls. A fit test gives the centered look only when it is honest and leaves a
 stable left fallback for narrow windows, crowded toolbars and sidebar layouts.
 Keeping the title cell in the grid avoids auto-placement stretching the trailing
 buttons across the middle.
+
+## 2026-11-28 — macOS vibrancy is sidebar-only in the app shell
+
+**Decided:** In a transparent macOS window, the shell paints `--standardBG` over
+the window unless it has a visible split sidebar. Vibrancy is reserved for the
+`.adl-app-split` sidebar; no sidebar, collapsed, overlay and below-style sidebars
+get an opaque shell. The Electron host can keep requesting
+`vibrancy: "sidebar"`; the shell controls where it is allowed to show through.
+The `adl-transparent-window` class is set when the host reports transparency, so
+normal macOS/browser windows keep their existing backdrop.
+
+**Why:** A whole-window vibrancy wash makes the app feel unfinished and exposes
+the desktop behind the chrome when there is no sidebar. macOS apps use sidebar
+vibrancy only; the content and toolbar surfaces stay solid. This also avoids
+making the Electron host guess whether an individual web app has a sidebar.

@@ -18,6 +18,8 @@
   least 640px wide and the toolbar has room between its leading and trailing
   controls; otherwise it falls back to left alignment. `"start"` and `"center"`
   remain explicit overrides.
+- macOS transparent windows reserve vibrancy for a visible split sidebar; the
+  shell paints `--standardBG` when there is no split.
 
 ### Fixed
 

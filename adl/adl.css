@@ -1689,6 +1689,14 @@ html[data-adl-platform="mac"] .adl-app-split .adl-app-secondary-toolbar {
     border-top: 1px solid var(--borderColor);
 }
 
+/* macOS vibrancy belongs to a split sidebar, not the whole window */
+
+html[data-adl-platform="mac"].adl-transparent-window .adl-app-shell:not(.adl-app-split),
+html[data-adl-platform="mac"].adl-transparent-window .adl-app-shell.adl-app-sidebar-collapsed {
+    background-color: var(--standardBG) !important;
+    background-image: none !important;
+}
+
 html[data-adl-platform="mac"] .adl-toolbar-title {
     font-size: 15px;
     font-weight: 700;
