@@ -298,3 +298,21 @@ Windows in the entry above.
 it. Without WCO there is no titled tab row to connect, so the honest shape is a
 pill on the toolbar. The connected treatment remains exclusive to the Windows
 titlebar-row layout.
+
+## 2026-11-28 — Shell owns safe-area insets and Linux PWA theme colour
+
+**Decided:** The shell applies `--sait`/`--saib`/`--sail`/`--sair` to its own
+frame: top/left/right on the chrome, horizontal insets on the tab strip and
+content, the bottom inset on whichever of content, bottom bar or ad unit is the
+last row, and the left inset on the sidebar and overlay drawer. The chrome is
+not double-padded when WCO is active because its titlebar already owns the top
+inset. When the Linux style is active and the page has a
+`meta[name=theme-color]`, ADL writes `--adl-headerbar-bg` to it so an installed
+PWA's surrounding window chrome matches the toolbar in light and dark mode.
+
+**Why:** Mobile WebViews and PWAs draw under the status bar and home indicator;
+if the shell ignores the safe-area variables, toolbar buttons become unreachable.
+The shell owns the frame, so apps should not each re-implement inset handling.
+Linux-style PWAs also paint their own controls around the web content and use
+the meta theme colour for that surround; a tint-coloured meta next to a white or
+dark headerbar produces the mismatched bands this decision avoids.

@@ -1425,6 +1425,74 @@ html.adl-linux .adl-app-sidebar-overlay .adl-app-sidebar {
     display: none;
 }
 
+/* Safe-area insets for the shell frame */
+
+html:not(.adl-wco) .adl-app-chrome {
+    padding-top: var(--sait);
+    padding-left: var(--sail);
+    padding-right: var(--sair);
+    box-sizing: border-box;
+}
+
+html:not(.adl-wco) .adl-app-split .adl-app-chrome {
+    padding-left: 0;
+}
+
+.adl-app-sidebar-chrome {
+    padding-top: var(--sait);
+    padding-left: var(--sail);
+    box-sizing: border-box;
+}
+
+.adl-app-sidebar {
+    padding-left: var(--sail);
+    box-sizing: border-box;
+}
+
+.adl-app-sidebar-overlay .adl-app-sidebar {
+    padding-left: var(--sail);
+}
+
+.adl-app-content {
+    padding-right: var(--sair);
+    padding-bottom: var(--saib);
+    box-sizing: border-box;
+}
+
+.adl-app-no-sidebar .adl-app-content,
+.adl-app-sidebar-overlay .adl-app-content {
+    padding-left: var(--sail);
+}
+
+.adl-app-has-bottom .adl-app-content,
+.adl-app-has-adunit .adl-app-content {
+    padding-bottom: 0;
+}
+
+.adl-app-split .adl-app-tab-strip {
+    padding-left: 0;
+}
+
+.adl-app-bottombar {
+    padding-left: var(--sail);
+    padding-right: var(--sair);
+    padding-bottom: var(--saib);
+    box-sizing: border-box;
+    background-color: var(--adl-view-bg);
+}
+
+.adl-app-has-adunit .adl-app-bottombar {
+    padding-bottom: 0;
+}
+
+.adl-app-adunit {
+    padding-left: var(--sail);
+    padding-right: var(--sair);
+    padding-bottom: var(--saib);
+    box-sizing: border-box;
+    background-color: var(--adl-view-bg);
+}
+
 .adl-toolbar-item-element {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

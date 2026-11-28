@@ -176,6 +176,16 @@ through `::-webkit-scrollbar`, with the standard `scrollbar-width` /
 `scrollbar-color` fallback. Adjust `--adl-scrollbar-thumb` and
 `--adl-scrollbar-thumb-hover` per theme; dark mode sets its own defaults.
 
+The shell applies the safe-area insets to the app frame. The chrome gets the
+top/left/right insets, the tab strip and content get the horizontal insets, and
+the last of the content, bottom bar or ad unit gets the bottom inset. The
+sidebar and overlay drawer get the left inset. This keeps toolbar controls below
+a mobile status bar and clear of the home indicator and notches.
+
+When the Linux style is active and the page has a `meta[name=theme-color]`
+element, ADL keeps it in sync with `--adl-headerbar-bg`. An installed PWA then
+uses the same light or dark toolbar colour around its own window controls.
+
 `secondaryToolbar` adds a second action row under the main toolbar. Content-
 specific strips (a rich-text formatting bar, ruler, editor footer) belong inside
 `content`, not in the shell. Apps without a sidebar simply omit `sidebar` and get

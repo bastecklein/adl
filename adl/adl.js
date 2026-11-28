@@ -341,7 +341,10 @@ function setupDynamicStyles() {
     let tintHex = rgbToHex(tintColor.r, tintColor.g, tintColor.b);
     let altHex = rgbToHex(tintColorAlt.r, tintColorAlt.g, tintColorAlt.b);
 
+    let linuxHeaderbarBg = null;
+
     if(linuxStyle) {
+        linuxHeaderbarBg = lightTheme ? "#ffffff" : "#2e2e32";
         tintHex = lightTheme ? "#fafafb" : "#222226";
         altHex = tintHex;
         tintFG = lightTheme ? "rgba(0, 0, 6, 0.8)" : "#ffffff";
@@ -352,7 +355,9 @@ function setupDynamicStyles() {
     const backdrop = usingBackdrop();
 
     if(backdrop && metaThemeColor) {
-        if(window.matchMedia('(display-mode: tabbed)').matches) {
+        if(linuxStyle) {
+            metaThemeColor.setAttribute("content", linuxHeaderbarBg);
+        } else if(window.matchMedia('(display-mode: tabbed)').matches) {
             const offset = -25;
             const nRGB = hexToOffset(tintHex, offset);
             const hex = rgbToHex(nRGB.r, nRGB.g, nRGB.b);
@@ -368,7 +373,7 @@ function setupDynamicStyles() {
 
     if(linuxStyle) {
         const windowBg = lightTheme ? "#fafafb" : "#222226";
-        const headerbarBg = lightTheme ? "#ffffff" : "#2e2e32";
+        const headerbarBg = linuxHeaderbarBg;
         const sidebarBg = lightTheme ? "#ebebed" : "#2e2e32";
         const viewBg = lightTheme ? "#ffffff" : "#1d1d20";
         const popoverBg = lightTheme ? "#ffffff" : "#36363a";
@@ -2154,6 +2159,7 @@ export function addAppShell(options) {
         }
 
         root.appendChild(shell.bottomBarElement);
+        root.classList.add("adl-app-has-bottom");
     }
 
     if(options.adUnit) {
@@ -2164,6 +2170,7 @@ export function addAppShell(options) {
         }
 
         root.appendChild(shell.adUnitElement);
+        root.classList.add("adl-app-has-adunit");
     }
 
     shell.scrollElement = options.scrollElement || null;

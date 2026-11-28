@@ -15,6 +15,13 @@
   `--adl-tab-active-bg`, including the toolbar, content and sidebar. Without WCO
   the tabs stay in the merged toolbar and use full corner rounding.
 
+### Fixed
+
+- The app shell applies the safe-area insets to its chrome, tab strip, content,
+  sidebar, bottom bar and ad unit.
+- Linux-style PWAs keep `meta[name=theme-color]` in sync with the toolbar
+  (`--adl-headerbar-bg`) in light and dark mode.
+
 ## 3.3.1 - 2026-01-26
 
 ### Added
