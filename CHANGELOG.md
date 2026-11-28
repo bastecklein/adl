@@ -1,5 +1,20 @@
 # adl changelog
 
+## Unreleased
+
+### Added
+
+- `adl.addTabs()` renders app-owned tabs with icons, unsaved state, close and
+  optional new-tab controls, roving keyboard focus and horizontal overflow.
+- `adl.addAppShell()` accepts a `tabs` config and places tabs in the header on
+  Windows or in a content-only strip below the header on Linux/macOS.
+
+### Changed
+
+- Windows header tabs connect the active tab to a tinted app surface using
+  `--adl-tab-active-bg`, including the toolbar, content and sidebar. Without WCO
+  the tabs stay in the merged toolbar and use full corner rounding.
+
 ## 3.3.1 - 2026-01-26
 
 ### Added

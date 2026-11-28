@@ -25,6 +25,21 @@
     --hoverColor: rgba(200, 200, 200, 0.25);
     --commonShadow: 1px 1px 4px rgba(0, 0, 0, 0.05);
     --commonBackdrop: none;
+    --adl-window-bg: var(--adl-tint-color, #ffffff);
+    --adl-headerbar-bg: transparent;
+    --adl-sidebar-bg: var(--adl-tint-color, #ffffff);
+    --adl-view-bg: transparent;
+    --adl-popover-bg: var(--standardBG, #ffffff);
+    --adl-border-color: var(--borderColor);
+    --adl-hover-color: var(--hoverColor);
+    --adl-headerbar-border: var(--borderColor);
+    --adl-app-sidebar-width: 240px;
+    --adl-app-headerbar-height: 46px;
+    --adl-traffic-light-inset: 78px;
+    --adl-scrollbar-thumb: rgba(0, 0, 0, 0.24);
+    --adl-scrollbar-thumb-hover: rgba(0, 0, 0, 0.42);
+    --adl-tab-active-bg: rgba(255, 255, 255, 0.5);
+    --adl-tab-hover-bg: var(--hoverColor);
 }
 
 .adlGamepadSelectable {
@@ -34,6 +49,9 @@
 body.adlDark {
     --transBG: rgba(255, 255, 255, 0.05);
     --standardBG: #111111;
+    --adl-scrollbar-thumb: rgba(255, 255, 255, 0.24);
+    --adl-scrollbar-thumb-hover: rgba(255, 255, 255, 0.42);
+    --adl-tab-active-bg: rgba(255, 255, 255, 0.1);
     color: #ffffff;
 }
 
@@ -45,6 +63,37 @@ html, body {
     -webkit-text-size-adjust: 100%;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     overscroll-behavior: none;
+}
+
+@supports selector(::-webkit-scrollbar) {
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        border: 2px solid transparent;
+        border-radius: 6px;
+        background-color: var(--adl-scrollbar-thumb);
+        background-clip: content-box;
+    }
+
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:active {
+        background-color: var(--adl-scrollbar-thumb-hover);
+    }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--adl-scrollbar-thumb) transparent;
+    }
 }
 
 a {
@@ -158,6 +207,46 @@ textarea.adl {
     min-height: 60px;
 }
 
+.adl-overlay-host {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.adl-overlay-host-modal {
+    pointer-events: auto;
+}
+
+.adl-overlay-host-flyout,
+.adl-overlay-host-floating {
+    pointer-events: none;
+}
+
+.adl-overlay-host-flyout .adl-dialog,
+.adl-overlay-host-floating .adl-dialog {
+    pointer-events: auto;
+}
+
+.adl-overlay-scrim {
+    position: absolute;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.35);
+}
+
+.adl-overlay-host-flyout .adl-overlay-scrim,
+.adl-overlay-host-floating .adl-overlay-scrim {
+    display: none;
+}
+
+.adl-overlay-host .adl-dialog {
+    position: relative;
+    z-index: 1;
+}
+
 .adl-dialog {
     font-size: 14px;
     user-select: none;
@@ -247,7 +336,7 @@ textarea.adl {
     border-bottom-right-radius: 0px;
     border-bottom-left-radius: 0px;
     height: 50vh;
-    align-self: anchor-center;
+    align-self: flex-end;
     bottom: 0px;
 }
 
@@ -340,6 +429,16 @@ textarea.adl {
 .adl-main-app-toolbar .adl-toolbar-button-noaction {
     app-region: drag;
     -webkit-app-region: drag;
+}
+
+.adl-window-drag {
+    app-region: drag;
+    -webkit-app-region: drag;
+}
+
+.adl-window-drag .adl-toolbar-button {
+    app-region: no-drag;
+    -webkit-app-region: no-drag;
 }
 
 .adl-toolbar {
@@ -448,6 +547,7 @@ textarea.adl {
 
 .adl-menu {
     position: fixed;
+    z-index: 1100;
     background-color: var(--standardBG);
     border-radius: calc(var(--commonRadius) / 2);
     box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.15);
@@ -533,6 +633,7 @@ textarea.adl {
 
 .adl-toast-holder {
     position: fixed;
+    z-index: 1200;
     bottom: calc(12px + var(--saib));
     left: 50%;
     transform: translateX(-50%);
@@ -618,14 +719,14 @@ textarea.adl {
 }
 
 .adl-sidebar-item {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 12px;
+    display: flex;
     align-items: center;
+    gap: 12px;
     user-select: none;
     padding: 6px 8px;
     border-radius: calc(var(--commonRadius) / 2);
     transition: 0.2s;
+    cursor: pointer;
 }
 
 .adl-sidebar-item:hover {
@@ -636,8 +737,130 @@ textarea.adl {
     opacity: 0.5;
 }
 
+.adl-sidebar-item-selected {
+    background-color: var(--hoverColor);
+}
+
+.adl-sidebar-item-disabled {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.adl-sidebar-item-icon {
+    flex: 0 0 auto;
+}
+
 .adl-sidebar-item-title {
+    flex: 1 1 auto;
+    min-width: 0;
     font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.adl-sidebar-item-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 2px;
+}
+
+.adl-sidebar-item-subtitle {
+    font-size: 12px;
+    opacity: 0.65;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.adl-sidebar-item-color {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+}
+
+.adl-sidebar-caret {
+    width: 22px;
+    height: 22px;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.6;
+}
+
+.adl-sidebar-caret:hover {
+    background-color: var(--hoverColor);
+    opacity: 1;
+}
+
+.adl-sidebar-caret .adl-icon {
+    font-size: 16px;
+}
+
+.adl-sidebar-item-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex: 0 0 auto;
+}
+
+.adl-sidebar-item-action {
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.6;
+}
+
+.adl-sidebar-item-action:hover {
+    background-color: var(--hoverColor);
+    opacity: 1;
+}
+
+.adl-sidebar-item-action .adl-icon {
+    font-size: 18px;
+}
+
+.adl-sidebar-children {
+    padding-left: 12px;
+    margin-left: 10px;
+    border-left: 1px solid var(--borderColor);
+}
+
+.adl-sidebar-group-closed > .adl-sidebar-children {
+    display: none;
+}
+
+.adl-sidebar-header {
+    padding: 12px 8px 4px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    opacity: 0.55;
+    user-select: none;
+}
+
+.adl-sidebar-separator {
+    height: 1px;
+    margin: 6px 8px;
+    background-color: var(--borderColor);
 }
 
 .adl-toast, input.adl[type=date], input.adl[type=number], input.adl[type=password], input.adl[type=text], textarea.adl {
@@ -724,4 +947,670 @@ textarea.adl {
         backdrop-filter: none;
         background-color: transparent;
     }
+}
+
+/* App shell */
+
+.adl-app-shell {
+    display: grid;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "contentChrome"
+        "secondaryToolbar"
+        "tabStrip"
+        "content"
+        "bottom"
+        "adunit";
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+}
+
+.adl-app-has-sidebar {
+    grid-template-columns: var(--adl-app-sidebar-width, 240px) minmax(0, 1fr);
+    grid-template-areas:
+        "contentChrome contentChrome"
+        "secondaryToolbar secondaryToolbar"
+        "tabStrip tabStrip"
+        "sidebar content"
+        "bottom bottom"
+        "adunit adunit";
+}
+
+.adl-app-split:not(.adl-app-sidebar-collapsed) {
+    grid-template-areas:
+        "sidebarChrome contentChrome"
+        "sidebar secondaryToolbar"
+        "sidebar tabStrip"
+        "sidebar content"
+        "bottom bottom"
+        "adunit adunit";
+}
+
+.adl-app-sidebar-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "contentChrome"
+        "secondaryToolbar"
+        "tabStrip"
+        "content"
+        "bottom"
+        "adunit";
+}
+
+.adl-app-sidebar-chrome {
+    display: none;
+    grid-area: sidebarChrome;
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+    min-height: var(--adl-app-headerbar-height);
+    box-sizing: border-box;
+    background-color: var(--adl-sidebar-bg);
+    border-right: 1px solid var(--adl-border-color);
+}
+
+.adl-app-split:not(.adl-app-sidebar-collapsed) .adl-app-sidebar-chrome {
+    display: grid;
+}
+
+.adl-app-sidebar-chrome .adl-toolbar {
+    min-height: var(--adl-app-headerbar-height);
+}
+
+.adl-app-chrome {
+    grid-area: contentChrome;
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-rows: auto auto;
+    min-width: 0;
+}
+
+.adl-app-secondary-toolbar {
+    grid-area: secondaryToolbar;
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+}
+
+html.adl-linux .adl-app-secondary-toolbar {
+    background-color: var(--adl-headerbar-bg);
+    border-top: 1px solid var(--adl-headerbar-border);
+}
+
+.adl-app-tab-strip {
+    grid-area: tabStrip;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 40px;
+    box-sizing: border-box;
+    padding-left: var(--sail);
+    padding-right: var(--sair);
+    background-color: var(--adl-headerbar-bg);
+}
+
+.adl-app-tab-strip .adl-tabs {
+    width: 100%;
+}
+
+html[data-adl-platform="mac"] .adl-app-tab-strip,
+html[data-adl-platform="windows"] .adl-app-tab-strip {
+    background-color: var(--standardBG);
+    border-top: 1px solid var(--borderColor);
+}
+
+html.adl-linux .adl-app-tab-strip {
+    border-bottom: 1px solid var(--adl-headerbar-border);
+}
+
+.adl-tabs {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    user-select: none;
+}
+
+.adl-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.adl-tabs-header {
+    align-items: flex-end;
+    padding: 0px 4px;
+}
+
+.adl-tabs-strip {
+    padding: 0px 4px;
+}
+
+.adl-tab {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 6px;
+    min-width: 90px;
+    max-width: 220px;
+    height: 32px;
+    padding: 0px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    color: inherit;
+    app-region: no-drag;
+    -webkit-app-region: no-drag;
+    transition: background-color 0.2s, opacity 0.2s;
+}
+
+.adl-tab:hover:not(.adl-tab-active) {
+    background-color: var(--adl-tab-hover-bg);
+}
+
+.adl-tab-active {
+    background-color: var(--adl-tab-active-bg);
+}
+
+.adl-tabs-header .adl-tab {
+    height: 36px;
+    margin-top: 6px;
+    border-radius: 8px 8px 0px 0px;
+}
+
+.adl-tabs-strip .adl-tab {
+    height: 28px;
+}
+
+.adl-tab-icon {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+}
+
+.adl-tab-icon .adl-icon {
+    font-size: 16px;
+}
+
+.adl-tab-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.adl-tab-dirty {
+    width: 6px;
+    height: 6px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background-color: var(--adl-theme-color);
+}
+
+.adl-tab-close {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.5;
+    app-region: no-drag;
+    -webkit-app-region: no-drag;
+}
+
+.adl-tab-close:hover {
+    opacity: 1;
+    background-color: var(--adl-tab-hover-bg);
+}
+
+.adl-tab-close .adl-icon {
+    font-size: 12px;
+}
+
+.adl-tab-new {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.65;
+    app-region: no-drag;
+    -webkit-app-region: no-drag;
+}
+
+.adl-tab-new:hover {
+    opacity: 1;
+    background-color: var(--adl-tab-hover-bg);
+}
+
+.adl-tab-new .adl-icon {
+    font-size: 18px;
+}
+
+html[data-adl-platform="windows"] .adl-app-tabs-connected .adl-app-titlebar .adl-toolbar {
+    min-height: var(--adl-app-headerbar-height);
+}
+
+html[data-adl-platform="windows"] .adl-app-shell:not(.adl-app-tabs-connected) .adl-tabs-header .adl-tab {
+    border-radius: 8px;
+}
+
+html[data-adl-platform="windows"] .adl-app-tabs-connected .adl-app-titlebar .adl-toolbar-item-center {
+    align-self: stretch;
+    height: 100%;
+}
+
+html[data-adl-platform="windows"] .adl-app-tabs-connected .adl-app-titlebar .adl-tabs-header .adl-tab {
+    height: calc(100% - 8px);
+    margin-top: 8px;
+    transition: none;
+}
+
+html[data-adl-platform="windows"] .adl-app-tabs-connected .adl-app-toolbar,
+html[data-adl-platform="windows"] .adl-app-tabs-connected .adl-app-secondary-toolbar,
+html[data-adl-platform="windows"] .adl-app-tabs-connected .adl-app-content,
+html[data-adl-platform="windows"] .adl-app-tabs-connected:not(.adl-app-sidebar-overlay) .adl-app-sidebar,
+html[data-adl-platform="windows"] .adl-app-tabs-connected .adl-app-bottombar,
+html[data-adl-platform="windows"] .adl-app-tabs-connected .adl-app-adunit {
+    background-color: var(--adl-tab-active-bg);
+}
+
+.adl-app-chrome::after,
+.adl-app-secondary-toolbar::after,
+.adl-app-tab-strip::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -6px;
+    height: 6px;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.16), transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+}
+
+html.adl-linux .adl-app-scrolled:not(.adl-app-has-secondary):not(.adl-app-has-tabs-strip) .adl-app-chrome::after,
+html[data-adl-platform="mac"] .adl-app-scrolled:not(.adl-app-has-secondary):not(.adl-app-has-tabs-strip) .adl-app-chrome::after,
+html.adl-linux .adl-app-scrolled:not(.adl-app-has-tabs-strip) .adl-app-secondary-toolbar::after,
+html[data-adl-platform="mac"] .adl-app-scrolled:not(.adl-app-has-tabs-strip) .adl-app-secondary-toolbar::after,
+html.adl-linux .adl-app-scrolled .adl-app-tab-strip::after,
+html[data-adl-platform="mac"] .adl-app-scrolled .adl-app-tab-strip::after {
+    opacity: 1;
+}
+
+html.adl-linux .adl-app-split .adl-app-sidebar-chrome::after,
+html[data-adl-platform="mac"] .adl-app-split .adl-app-sidebar-chrome::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -6px;
+    height: 6px;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.16), transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+}
+
+html.adl-linux .adl-app-split.adl-app-sidebar-scrolled .adl-app-sidebar-chrome::after,
+html[data-adl-platform="mac"] .adl-app-split.adl-app-sidebar-scrolled .adl-app-sidebar-chrome::after {
+    opacity: 1;
+}
+
+.adl-app-titlebar,
+.adl-app-toolbar {
+    min-width: 0;
+}
+
+.adl-app-sidebar {
+    grid-area: sidebar;
+    min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
+    overflow: hidden auto;
+    transition: width 0.2s;
+}
+
+.adl-app-sidebar > * {
+    min-height: 100%;
+}
+
+.adl-app-split .adl-app-sidebar {
+    background-color: var(--adl-sidebar-bg);
+    border-right: 1px solid var(--adl-border-color);
+}
+
+.adl-app-sidebar-collapsed .adl-app-sidebar,
+.adl-app-sidebar-collapsed .adl-app-sidebar-chrome {
+    display: none;
+}
+
+.adl-app-has-sidebar.adl-app-sidebar-compact {
+    grid-template-columns: var(--adl-app-sidebar-compact-width, 64px) minmax(0, 1fr);
+}
+
+.adl-app-sidebar-compact .adl-app-sidebar .adl-sidebar {
+    margin: 4px;
+    padding: 4px;
+    border-radius: 8px;
+}
+
+.adl-app-sidebar-compact .adl-app-sidebar .adl-sidebar-item {
+    justify-content: center;
+    gap: 0;
+    padding: 8px 4px;
+}
+
+.adl-app-sidebar-compact .adl-app-sidebar .adl-sidebar-item-content,
+.adl-app-sidebar-compact .adl-app-sidebar .adl-sidebar-caret,
+.adl-app-sidebar-compact .adl-app-sidebar .adl-sidebar-item-actions,
+.adl-app-sidebar-compact .adl-app-sidebar .adl-sidebar-children,
+.adl-app-sidebar-compact .adl-app-sidebar .adl-sidebar-header,
+.adl-app-sidebar-compact .adl-app-sidebar .adl-sidebar-separator {
+    display: none;
+}
+
+.adl-app-has-sidebar.adl-app-sidebar-overlay {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "contentChrome"
+        "secondaryToolbar"
+        "tabStrip"
+        "content"
+        "bottom"
+        "adunit";
+}
+
+.adl-app-sidebar-overlay .adl-app-sidebar-chrome {
+    display: none;
+}
+
+.adl-app-sidebar-scrim {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background-color: rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+}
+
+.adl-app-sidebar-overlay .adl-app-sidebar-scrim {
+    display: block;
+}
+
+.adl-app-sidebar-overlay.adl-app-sidebar-overlay-open .adl-app-sidebar-scrim {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.adl-app-sidebar-overlay .adl-app-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(var(--adl-app-sidebar-overlay-width, 320px), 85vw);
+    max-width: 100%;
+    padding-top: var(--sait);
+    padding-bottom: var(--saib);
+    z-index: 41;
+    background-color: var(--standardBG);
+    border-right: 1px solid var(--adl-border-color);
+    box-shadow: 2px 0 16px rgba(0, 0, 0, 0.2);
+    transform: translateX(-105%);
+    transition: transform 0.2s ease;
+    overflow: hidden auto;
+    box-sizing: border-box;
+}
+
+html.adl-linux .adl-app-sidebar-overlay .adl-app-sidebar {
+    background-color: var(--adl-sidebar-bg);
+}
+
+.adl-app-sidebar-overlay.adl-app-sidebar-overlay-open .adl-app-sidebar {
+    transform: translateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .adl-app-sidebar-scrim,
+    .adl-app-sidebar-overlay .adl-app-sidebar {
+        transition: none;
+    }
+}
+
+.adl-app-content {
+    grid-area: content;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.adl-app-bottombar {
+    grid-area: bottom;
+    min-width: 0;
+}
+
+.adl-app-adunit {
+    grid-area: adunit;
+    min-width: 0;
+}
+
+.adl-app-adunit:empty {
+    display: none;
+}
+
+.adl-toolbar-item-element {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+}
+
+.adl-toolbar-item-element > * {
+    min-width: 0;
+}
+
+.adl-toolbar-item-center {
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: center;
+    min-width: 120px;
+}
+
+.adl-toolbar-item-center .adl-toolbar-label {
+    width: 100%;
+    text-align: center;
+}
+
+.adl-toolbar-title {
+    min-width: 120px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.adl-app-titlebar .adl-toolbar-title {
+    min-width: 0;
+}
+
+/* Desktop Linux surfaces */
+
+html.adl-linux body {
+    background-color: var(--adl-window-bg);
+    color: var(--adl-tint-color-fg);
+    font-family: system-ui, "Adwaita Sans", "Cantarell", "Noto Sans", sans-serif;
+    --commonRadius: 12px;
+    --borderColor: var(--adl-border-color);
+    --transBG: var(--adl-view-bg);
+    --standardBG: var(--adl-popover-bg);
+    --hoverColor: var(--adl-hover-color);
+    --commonShadow: 0px 2px 8px rgba(0, 0, 0, 0.08);
+    --commonBackdrop: none;
+    --adl-tab-active-bg: rgba(0, 0, 6, 0.08);
+    --adl-tab-hover-bg: var(--adl-hover-color);
+}
+
+html.adl-linux body.adlDark {
+    --transBG: rgba(255, 255, 255, 0.06);
+    --adl-tab-active-bg: rgba(255, 255, 255, 0.12);
+}
+
+html.adl-linux .adl-backdrop,
+html.adl-linux .adl-tint {
+    background-color: var(--adl-window-bg);
+    background-image: none;
+}
+
+html.adl-linux .adl-app-chrome {
+    background-color: var(--adl-headerbar-bg);
+}
+
+html.adl-linux .adl-app-sidebar {
+    background-color: var(--adl-sidebar-bg);
+    border-right: 1px solid var(--adl-border-color);
+}
+
+html.adl-linux .adl-app-content {
+    background-color: var(--adl-view-bg);
+}
+
+html.adl-linux .adl-app-header,
+html.adl-linux .adl-app-toolbar .adl-toolbar,
+html.adl-linux .adl-app-titlebar .adl-toolbar {
+    min-height: var(--adl-app-headerbar-height);
+}
+
+html.adl-linux .adl-app-toolbar .adl-toolbar-item,
+html.adl-linux .adl-app-titlebar .adl-toolbar-item {
+    height: 32px;
+}
+
+html.adl-linux .adl-app-toolbar .adl-toolbar-button,
+html.adl-linux .adl-app-titlebar .adl-toolbar-button {
+    margin: 4px 2px;
+}
+
+html.adl-linux .adl-toolbar-button {
+    border-radius: 6px;
+}
+
+html.adl-linux .adl-toolbar-button:hover {
+    background-color: var(--adl-hover-color);
+    transform: none;
+    outline: none;
+}
+
+html.adl-linux .adl-toolbar-button:active {
+    background-color: var(--adl-hover-color);
+    opacity: 1;
+}
+
+html.adl-linux .adl-toolbar-seperator {
+    border-left-color: var(--adl-border-color);
+}
+
+html.adl-linux .adl-toolbar-title {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+html.adl-linux .adl-menu,
+html.adl-linux .adl-dialog {
+    background-color: var(--adl-popover-bg);
+    border-color: var(--adl-border-color);
+    border-radius: 12px;
+    box-shadow: 0px 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+html.adl-linux .adl-menu-item:hover,
+html.adl-linux .adl-sidebar-item:hover {
+    background-color: var(--adl-hover-color);
+}
+
+html.adl-linux .adl-toolbar-button:hover .adl-icon,
+html.adl-linux .adl-menu-item:hover .adl-icon,
+html.adl-linux .adl-list-item:hover .adl-icon,
+html.adl-linux .adl-sidebar-item:hover .adl-icon {
+    color: inherit;
+}
+
+html.adl-linux .adl-toolbar-button-noaction {
+    background-color: transparent;
+}
+
+/* Simulated Window Controls Overlay, used by the demo preview */
+
+html.adl-wco-simulated[data-adl-platform="windows"] .adl-main-app-toolbar {
+    padding-right: 138px;
+}
+
+html.adl-wco-simulated[data-adl-platform="linux"] .adl-main-app-toolbar {
+    padding-right: 46px;
+}
+
+html[data-adl-platform="mac"] .adl-app-split-wco .adl-app-sidebar-chrome {
+    padding-left: calc(var(--sail) + max(var(--adl-traffic-light-inset), env(titlebar-area-x, 0px)));
+}
+
+html.adl-wco[data-adl-platform="mac"] .adl-main-app-toolbar {
+    padding-left: calc(var(--sail) + max(var(--adl-traffic-light-inset), env(titlebar-area-x, 0px)));
+}
+
+html[data-adl-platform="mac"] .adl-app-split-wco.adl-app-sidebar-collapsed .adl-app-toolbar {
+    padding-left: calc(var(--sail) + max(var(--adl-traffic-light-inset), env(titlebar-area-x, 0px)));
+}
+
+/* macOS split chrome */
+
+html[data-adl-platform="mac"] .adl-app-split .adl-app-sidebar-chrome,
+html[data-adl-platform="mac"] .adl-app-split .adl-app-sidebar {
+    background-color: transparent;
+    border-right-color: var(--borderColor);
+}
+
+html[data-adl-platform="mac"] .adl-app-split .adl-app-chrome,
+html[data-adl-platform="mac"] .adl-app-split .adl-app-content,
+html[data-adl-platform="mac"] .adl-app-split .adl-app-secondary-toolbar {
+    background-color: var(--standardBG);
+}
+
+html[data-adl-platform="mac"] .adl-app-split .adl-app-secondary-toolbar {
+    border-top: 1px solid var(--borderColor);
+}
+
+html[data-adl-platform="mac"] .adl-toolbar-title {
+    font-size: 15px;
+    font-weight: 700;
+    text-align: left;
+}
+
+/* Desktop Linux icons read closer to Adwaita's symbolic weight */
+
+html.adl-linux .adl-toolbar-icon .adl-font-icon,
+html.adl-linux .adl-sidebar-item-icon .adl-font-icon {
+    font-weight: 600;
 }

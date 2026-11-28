@@ -75,6 +75,291 @@ adlPromise.then(adl => {
 
 Complete API documentation and function demos can be found at the [Ape Design Language demo website](https://design.ape-apps.com/).
 
+## Desktop app shell
+
+`adl.addAppShell()` builds the page-wide layout used by toolbar and document
+apps. It owns the top chrome, the optional sidebar and its toggle, an optional
+bottom bar, and an optional ad-unit row. Apps supply the content and toolbar
+items; the shell decides whether those become one toolbar or a titlebar plus
+toolbar, and applies the neutral desktop Linux surface palette when needed.
+
+```javascript
+const shell = adl.addAppShell({
+    element: document.getElementById("wrapper"),
+    title: "My App",
+    icon: "images/icon-192.png",
+    toolbar: { items: [...] },
+    titlebar: { items: [...] },     // optional, split chrome only
+    secondaryToolbar: { items: [...] }, // optional extra action row
+    tabs: {                         // optional; see Tabs below
+        items: [...],
+        activeId: "readme",
+        placement: "auto"           // auto, header, strip
+    },
+    sidebar: {                      // optional
+        element: document.getElementById("sidebar"),
+        width: 240,
+        compactWidth: 64,
+        overlayBreakpoint: 600,     // below this, overlay drawer
+        overlayWidth: 320,
+        collapsible: true,
+        collapseMode: "auto",       // auto, compact, hidden
+        chromeStyle: "auto",        // auto, split, below
+        scrollElement: null,        // optional; defaults to the sidebar holder
+        header: {                   // optional sidebar header content
+            items: [...]
+        }
+    },
+    content: document.getElementById("mainArea"),
+    scrollElement: document.getElementById("mainArea"), // optional
+    toolbarOverflow: true,          // collapse icon-only actions into More
+    bottomBar: null,                // optional
+    adUnit: document.getElementById("adUnit") // optional
+});
+
+shell.setChrome({ title, toolbar: { items }, titlebar: { items } });
+shell.setSidebarVisible(false);
+```
+
+`scrollElement` is the element the shell watches for scrolling. When it is not at
+the top, the shell adds `adl-app-scrolled`, which draws the Linux/macOS header
+shadow instead of a permanent border. Windows does not use the scroll shadow. If
+omitted, `content` is watched.
+
+When a sidebar is present, Linux and macOS use a split headerbar: the sidebar
+gets its own header cell and the content keeps its own header, so the sidebar
+reads as one continuous column up to the top of the window. On Linux the sidebar
+header holds the sidebar toggle; on macOS the native traffic lights sit over it.
+Windows keeps one header with the sidebar below it, its usual nav-pane pattern.
+`sidebar.chromeStyle` can force `"split"` or `"below"`; the default `"auto"`
+follows the platform. `sidebar.header` adds optional items or an element to the
+sidebar header.
+
+The app title is only rendered while WCO is active (or simulated). Without WCO
+the native titlebar or browser tab supplies the title, so the shell renders
+actions only. On macOS split chrome the sidebar stays transparent over the window
+backdrop, the content, header and secondary toolbar use the solid
+`--standardBG`, and the title is left-aligned and bold after the leading
+controls. The traffic-light inset lives on whichever header cell reaches the
+window's left edge: the sidebar header when the sidebar is open, and the content
+header when it is collapsed or absent.
+
+On Linux/macOS split chrome, the sidebar header gets its own scroll-edge shadow
+when the sidebar body scrolls. Pass `sidebar.scrollElement` when the app owns the
+scrolling element; otherwise the shell captures scroll events from the sidebar
+holder and its descendants.
+
+`sidebar.collapseMode` controls what closing the sidebar does above the overlay
+breakpoint. `"auto"` uses a compact icon rail on Windows and hides the sidebar
+column on Linux/macOS. `"compact"` forces the rail and `"hidden"` forces the
+full hide. The rail width is `sidebar.compactWidth` (default 64px). Compact mode
+hides `.adl-sidebar-item-title` and centers the standard `.adl-sidebar-item`
+icons.
+
+Below `sidebar.overlayBreakpoint` (default 600px), the sidebar becomes a modal
+overlay drawer instead of a column: fixed width `sidebar.overlayWidth` (capped
+at 85vw), a scrim behind it, and a slide-in transition. Content stays full width.
+The drawer closes on a scrim tap, Escape, or a click on a non-expandable
+`.adl-sidebar-item`. Expandable folder rows, carets and trailing actions don’t
+close it. In this mode `setSidebarVisible(true/false)` opens and closes the
+drawer.
+Set `overlayBreakpoint: 0` to disable the overlay behavior.
+
+The sidebar element owns its internal layout. A two-part sidebar (a scrolling
+top section plus a pinned user/footer section, as in Ape Market) is a two-row
+grid inside that element: pass the whole container as `sidebar.element`. A
+vertical spacer inside the scrolling content just adds empty scroll space; the
+two-row grid is the correct way to pin a bottom section.
+
+ADL applies a custom scrollbar globally: a transparent track and rounded thumb
+through `::-webkit-scrollbar`, with the standard `scrollbar-width` /
+`scrollbar-color` fallback. Adjust `--adl-scrollbar-thumb` and
+`--adl-scrollbar-thumb-hover` per theme; dark mode sets its own defaults.
+
+`secondaryToolbar` adds a second action row under the main toolbar. Content-
+specific strips (a rich-text formatting bar, ruler, editor footer) belong inside
+`content`, not in the shell. Apps without a sidebar simply omit `sidebar` and get
+the full-width content column.
+
+Icon-only toolbar buttons that have a `title` and do not fit move into a **More**
+menu automatically, on initial render and on window resize. Set `pin: true` on
+an item to keep it visible, or `toolbarOverflow: false` on the shell to disable
+fitting. Labeled items are not moved automatically. The secondary toolbar is a
+fixed row; content-specific bars should manage their own overflow inside
+`content`.
+
+The `center` slot accepts an element. When `tabs` is configured, the shell uses
+it automatically for header placement; otherwise apps can still supply their own
+center element.
+
+### Previewing platform variations
+
+ADL detects the platform itself. For development and the demo site, it also
+accepts URL overrides so every variant can be viewed in a normal browser tab:
+
+- `adl-platform=linux|windows|mac|chromeos|android|ios|web`
+- `adl-style=linux|default` (`auto` clears the override)
+- `adl-wco=1|0` (`auto` clears the override)
+
+The same overrides are available at runtime through
+`adl.setPlatformOverride({ platform, style, wco })`.
+
+## Sidebar items
+
+`adl.addSidebar()` renders a sidebar tree from item objects. It owns the
+rendering, expand/collapse interaction, selection styling and context menus; the
+app owns the item data and can persist open/selected state.
+
+```javascript
+const sidebar = adl.addSidebar({
+    element: document.getElementById("sidebar"),
+    items: [
+        { type: "header", label: "Notebooks" },
+        {
+            id: "work",
+            label: "Work",
+            open: true,
+            actions: [
+                { icon: "ic_fluent_cloud_arrow_down_20_regular", title: "Back up", func: backupWork }
+            ],
+            children: [
+                {
+                    id: "plan",
+                    label: "Project plan",
+                    color: "#1E88E5",
+                    subtitle: "Edited today",
+                    selected: true,
+                    func: openPlan,
+                    actions: [
+                        { icon: "ic_fluent_cloud_arrow_down_20_regular", title: "Back up", func: backupPlan }
+                    ],
+                    contextMenu: {
+                        items: [
+                            { title: "Open", func: openPlan },
+                            { title: "Clone", func: clonePlan },
+                            { type: "separator" },
+                            { title: "Delete", icon: "ic_fluent_delete_20_regular", func: deletePlan }
+                        ]
+                    }
+                }
+            ]
+        }
+    ],
+    onToggle: function(item, open) { /* persist open state */ },
+    onSelect: function(item, event) { /* app navigation */ }
+});
+
+sidebar.setItems(items);
+sidebar.setSelected("plan");
+sidebar.expand("work");
+sidebar.collapse("work");
+sidebar.getOpenIds();
+```
+
+Item fields:
+
+- `id`, `label`, `icon`, `iconColor`, `color` (small color dot), `subtitle`,
+  `selected`, `open`, `func`, `children`, `actions`, `contextMenu`,
+  `className`, `onToggle`, `disabled`.
+- `type: "header"` and `type: "separator"` render non-item entries.
+- `actions` are trailing icon buttons. Clicking one does not select or toggle
+  the row.
+- `contextMenu` is a standard menu object or a function returning a menu or item
+  array for the right-click position.
+- `open` controls an expandable item; ADL also remembers local state by `id` for
+  items without an explicit `open`. `onToggle` lets the app persist it.
+- Compact shell sidebar mode hides labels, subtitles, carets, actions and
+  children, leaving the icon rail.
+
+## Tabs
+
+`adl.addTabs()` renders a horizontally scrollable tab strip. The app owns the tab
+list and active id; ADL renders selection, dirty state, close controls and the
+optional new-tab button.
+
+```javascript
+const tabs = adl.addTabs({
+    element: document.getElementById("tabs"),
+    items: [
+        { id: "readme", label: "README.md", icon: "ic_fluent_document_20_regular" },
+        { id: "notes", label: "notes.md", dirty: true }
+    ],
+    activeId: "readme",
+    showNewTab: true,
+    onSelect: function(id, item, event) {},
+    onClose: function(id, item, event) {},
+    onNewTab: function(event) {}
+});
+
+tabs.setItems(items);
+tabs.setActive("notes");
+tabs.getActiveId();
+tabs.getActiveItem();
+tabs.scrollTo("notes");
+tabs.setShowNewTab(false);
+tabs.destroy();
+```
+
+- `dirty`/`unsaved` shows the unsaved dot; `closable: false` removes the close
+  control; `icon` accepts a Fluent icon, image URL or emoji. `title` overrides the
+  tooltip and `className` adds app classes to the tab.
+- `onSelect` may return `false` to reject a selection and keep the previous tab.
+  `setShowNewTab` toggles the plus button at runtime.
+- If no active id is set, the first item or the item marked `active` becomes
+  active. Call `setActive(null)` when no tab should be active.
+- `showNewTab` defaults to true. `onNewTab` is a request; the app creates the tab
+  and calls `setItems`/`setActive`.
+- `onClose` is a request; the app can prompt and then update the list. ADL does
+  not remove tabs on its own.
+- Overflow scrolls horizontally; the active tab is scrolled into view. Left/right
+  tabs and Home/End move focus and activation; Enter/Space activates.
+- Close buttons are focusable; inactive tabs use roving `tabindex`.
+
+The shell accepts tabs directly:
+
+```javascript
+adl.addAppShell({
+    ...
+    tabs: {
+        items: [...],
+        activeId: "readme",
+        placement: "auto", // auto, header, strip
+        showNewTab: true,
+        onSelect: onTabSelect,
+        onClose: onTabClose,
+        onNewTab: onNewTab
+    }
+});
+```
+
+`placement: "auto"` uses the titlebar row on Windows and a dedicated strip below
+the header on Linux/macOS. The strip is content-only when the split chrome has a
+sidebar, so the sidebar continues alongside it; without a sidebar it spans the
+full width. `shell.tabs` exposes the underlying widget. The app can set the shell
+title from `onSelect` if it wants the active tab label in the header.
+
+On Windows, header tabs connect to the app surface. The titlebar row keeps the
+window tint, while the active tab and the surfaces below it — toolbar, secondary
+toolbar, content, sidebar, bottom bar and ad unit — use `--adl-tab-active-bg`.
+The active tab is flush with the titlebar bottom. The overlay sidebar keeps its
+own drawer surface. This is automatic for the Windows titlebar-row layout; strip
+placement and other platforms are unchanged. Without WCO, Windows tabs stay in
+the merged toolbar and use full corner rounding instead of a connected edge.
+
+## Dialogs and flyouts
+
+Dialogs and flyouts use ADL’s own div-based overlay host rather than the HTML
+`<dialog>` element. The public API is unchanged (`showDialog`, `showAlert`,
+`showChoice`, `showList`, `showProgress`, `dismissDialogWindow`). Modal dialogs
+trap focus, restore it on close, inert the rest of the body, lock body scroll,
+and close on Escape (and on an outside click when dismissible). Flyouts and
+no-button progress dialogs are non-modal: they don’t inert or focus-trap, and an
+outside pointer dismisses them. `showDialog` with `options.holder` still renders
+an embedded dialog in the supplied element.
+
+Overlay stacking is explicit: dialogs at `1000`, popup menus at `1100`, toasts
+at `1200`.
+
 ## Popup menus
 
 Standard popup menus (including toolbar menus and submenus) suppress the native
@@ -87,3 +372,12 @@ Run the focused regression tests with `node --test test/context-menu.test.cjs`.
 ## Icon Font
 
 adl uses the **FluentSystemIcons-Resizable.ttf** icon font from [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons).
+
+**Live on:** none known
+**Ape Market ID:** none
+
+## Related
+
+`AGENTS.md` · `TODO.md` · `documentation/decisions.md`
+
+Team playbooks, if the parent folder is present: `../_utility/playbooks/` — `release.md`, `migrate-legacy-app.md`.

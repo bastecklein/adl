@@ -58,6 +58,13 @@ export const COMMON_FLUENT_ICONS = {
 let adlTheme = "#1565C0";
 let forceTheme = null;
 let adlDialog = null;
+let adlDialogHost = null;
+let adlDialogScrim = null;
+let adlDialogIsOpen = false;
+let adlDialogCanDismiss = false;
+let adlDialogSavedFocus = null;
+let adlDialogInertStates = [];
+let adlDialogSavedBodyOverflow = null;
 let currentADLDialog = null;
 let currentDialogInput = null;
 let currentDialogSlider = null;
@@ -67,6 +74,147 @@ let adlDynamicStyle = null;
 let toastHolder = null;
 let pendingDialogs = [];
 let transparentWindow = false;
+
+const ADL_PLATFORMS = ["linux", "windows", "mac", "chromeos", "android", "ios", "web"];
+
+let adlPlatformOverride = null;
+let adlWcoOverride = null;
+let adlStyleOverride = null;
+
+function getUrlParam(name) {
+    try {
+        if(!window.location || !window.location.search) {
+            return null;
+        }
+
+        return new URLSearchParams(window.location.search).get(name);
+    } catch {
+        return null;
+    }
+}
+
+(function applyUrlOverrides() {
+    const platform = getUrlParam("adl-platform");
+
+    if(platform && platform != "auto" && ADL_PLATFORMS.indexOf(platform) > -1) {
+        adlPlatformOverride = platform;
+    }
+
+    const wco = getUrlParam("adl-wco");
+
+    if(wco === "1" || wco === "true") {
+        adlWcoOverride = true;
+    } else if(wco === "0" || wco === "false") {
+        adlWcoOverride = false;
+    }
+
+    const style = getUrlParam("adl-style");
+
+    if(style && style != "auto") {
+        adlStyleOverride = style;
+    }
+})();
+
+function detectPlatform() {
+    let ua = "";
+
+    if(typeof navigator !== "undefined" && navigator.userAgent) {
+        ua = navigator.userAgent;
+    }
+
+    if(/CrOS/.test(ua)) {
+        return "chromeos";
+    }
+
+    if(/Android/i.test(ua)) {
+        return "android";
+    }
+
+    if(/iPhone|iPad|iPod/i.test(ua)) {
+        return "ios";
+    }
+
+    if(/Windows/i.test(ua)) {
+        return "windows";
+    }
+
+    if(/Macintosh|Mac OS X/i.test(ua)) {
+        return "mac";
+    }
+
+    if(/Linux|X11/i.test(ua)) {
+        return "linux";
+    }
+
+    return "web";
+}
+
+function detectWco() {
+    return !!(typeof navigator !== "undefined" && navigator.windowControlsOverlay && navigator.windowControlsOverlay.visible);
+}
+
+export function getPlatform() {
+    return adlPlatformOverride || detectPlatform();
+}
+
+export function isWcoActive() {
+    if(adlWcoOverride !== null) {
+        return adlWcoOverride;
+    }
+
+    return detectWco();
+}
+
+export function getAdlStyle() {
+    if(adlStyleOverride) {
+        return adlStyleOverride;
+    }
+
+    return getPlatform() === "linux" ? "linux" : "default";
+}
+
+function useLinuxStyle() {
+    return getAdlStyle() === "linux";
+}
+
+function updatePlatformClasses() {
+    if(typeof document === "undefined" || !document.documentElement) {
+        return;
+    }
+
+    const root = document.documentElement;
+    const simulatedWco = adlWcoOverride === true && !detectWco();
+
+    root.classList.toggle("adl-linux", useLinuxStyle());
+    root.classList.toggle("adl-wco", isWcoActive());
+    root.classList.toggle("adl-wco-simulated", simulatedWco);
+    root.setAttribute("data-adl-platform", getPlatform());
+}
+
+export function setPlatformOverride(options) {
+    if(options) {
+        if("platform" in options) {
+            adlPlatformOverride = (options.platform && options.platform != "auto") ? options.platform : null;
+        }
+
+        if("wco" in options) {
+            adlWcoOverride = (options.wco === null || typeof options.wco === "undefined") ? null : !!options.wco;
+        }
+
+        if("style" in options) {
+            adlStyleOverride = (options.style && options.style != "auto") ? options.style : null;
+        }
+    } else {
+        adlPlatformOverride = null;
+        adlWcoOverride = null;
+        adlStyleOverride = null;
+    }
+
+    if(adlIsInit) {
+        setupDynamicStyles();
+        updateAppShells();
+    }
+}
 
 if(window.wacUtils2) {
     window.wacUtils2.ipcInvoke("supportsTransparency", null).then(function(supports) {
@@ -147,25 +295,26 @@ function setupDynamicStyles() {
         styleFG = "#FFFFFF";
     }
 
-    let tintColor = adlTheme;
-    let tintColorAlt = adlTheme;
+    const lightTheme = getOverallThemeLight();
+    const linuxStyle = useLinuxStyle();
+
     let tintFG = "#000000";
 
     const rgb = hexToRGB(adlTheme);
 
-    tintColor = {
+    const tintColor = {
         r: 0,
         g: 0,
         b: 0
     };
 
-    tintColorAlt = {
+    const tintColorAlt = {
         r: 0,
         g: 0,
         b: 0
     };
 
-    if(getOverallThemeLight()) {
+    if(lightTheme) {
         const blendAmt = 0.96;
 
         tintColor.r = normalizeBlend(rgb.r, blendAmt);
@@ -189,8 +338,14 @@ function setupDynamicStyles() {
         tintFG = "#ffffff";
     }
 
-    const tintHex = rgbToHex(tintColor.r, tintColor.g, tintColor.b);
-    const altHex = rgbToHex(tintColorAlt.r, tintColorAlt.g, tintColorAlt.b);
+    let tintHex = rgbToHex(tintColor.r, tintColor.g, tintColor.b);
+    let altHex = rgbToHex(tintColorAlt.r, tintColorAlt.g, tintColorAlt.b);
+
+    if(linuxStyle) {
+        tintHex = lightTheme ? "#fafafb" : "#222226";
+        altHex = tintHex;
+        tintFG = lightTheme ? "rgba(0, 0, 6, 0.8)" : "#ffffff";
+    }
 
     const metaThemeColor = document.querySelector("meta[name=theme-color]");
     
@@ -211,6 +366,18 @@ function setupDynamicStyles() {
 
     dynStyle += ":root { --adl-theme-color: " + adlTheme + "; --adl-theme-color-fg: " + styleFG + "; --adl-tint-color: " + tintHex + "; --adl-tint-color-alt: " + altHex + "; --adl-tint-color-fg: " + tintFG + "; } ";
 
+    if(linuxStyle) {
+        const windowBg = lightTheme ? "#fafafb" : "#222226";
+        const headerbarBg = lightTheme ? "#ffffff" : "#2e2e32";
+        const sidebarBg = lightTheme ? "#ebebed" : "#2e2e32";
+        const viewBg = lightTheme ? "#ffffff" : "#1d1d20";
+        const popoverBg = lightTheme ? "#ffffff" : "#36363a";
+        const borderColor = lightTheme ? "rgba(0, 0, 6, 0.12)" : "rgba(255, 255, 255, 0.12)";
+        const hoverColor = lightTheme ? "rgba(0, 0, 6, 0.08)" : "rgba(255, 255, 255, 0.1)";
+
+        dynStyle += ":root { --adl-window-bg: " + windowBg + "; --adl-headerbar-bg: " + headerbarBg + "; --adl-sidebar-bg: " + sidebarBg + "; --adl-view-bg: " + viewBg + "; --adl-popover-bg: " + popoverBg + "; --adl-border-color: " + borderColor + "; --adl-hover-color: " + hoverColor + "; --adl-headerbar-border: " + borderColor + "; } ";
+    }
+
     if(backdrop && metaThemeColor) {
         if(window.matchMedia('(display-mode: tabbed)').matches) {
             dynStyle += " body { background-color: " + tintHex + "; } ";
@@ -221,7 +388,7 @@ function setupDynamicStyles() {
         dynStyle += " body { height: 100%; width: 100%; margin: 0px; padding: 0px; overflow: hidden; } ";
     }
 
-    if(transparentWindow) {
+    if(transparentWindow && !linuxStyle) {
         dynStyle += " html, body { background-color: transparent !important; background: transparent !important; } ";
         dynStyle += " .adl-backdrop, .adl-tint { background-color: transparent !important; color: " + tintFG + "; background: transparent !important; } ";
     }
@@ -229,6 +396,8 @@ function setupDynamicStyles() {
     dynStyle += " .adl-codeblock { background-color: " + adlTheme + "; color: " + styleFG + "; } ";
 
     adlDynamicStyle.innerHTML = dynStyle;
+
+    updatePlatformClasses();
 }
 
 function usingBackdrop() {
@@ -257,16 +426,17 @@ export function addToolbar(options) {
     const toolbar = createClassedElement("div", "adl-toolbar");
 
     let gridCols = "";
+    const items = options.items || [];
 
-    for(let i = 0; i < options.items.length; i++) {
-        const item = options.items[i];
+    for(let i = 0; i < items.length; i++) {
+        const item = items[i];
 
         const ele = createToolbarElement(item);
 
         if(ele) {
             toolbar.appendChild(ele);
 
-            if(item.type == "spacer" || item.type == "title") {
+            if(item.type == "spacer" || item.type == "title" || item.fill) {
                 gridCols += " 1fr";
             } else {
                 gridCols += " auto";
@@ -296,7 +466,27 @@ function createToolbarElement(item) {
         return createClassedElement("div", "adl-toolbar-seperator");
     }
 
+    if(item.type == "element") {
+        if(!item.element) {
+            return null;
+        }
+
+        const holder = createClassedElement("div", "adl-toolbar-item adl-toolbar-item-element");
+
+        if(item.center) {
+            holder.classList.add("adl-toolbar-item-center");
+        }
+
+        holder.appendChild(item.element);
+
+        return holder;
+    }
+
     const element = createClassedElement("div", "adl-toolbar-item");
+
+    if(item.center) {
+        element.classList.add("adl-toolbar-item-center");
+    }
 
     if(item.type == "button") {
         element.classList.add("adl-toolbar-button");
@@ -327,7 +517,7 @@ function createToolbarElement(item) {
             if(item.func) {
                 item.func(retData);
             }
-            
+
             if(item.menu) {
                 spawnMenu(item.menu, retData.x, retData.y);
             }
@@ -360,19 +550,1866 @@ function createToolbarElement(item) {
             if(item.centered) {
                 label.classList.add("adl-toolbar-title-centered");
             }
-            
+
         }
 
-        element.appendChild(label); 
+        element.appendChild(label);
     }
 
     if(item.icon && item.label) {
         element.classList.add("adl-toolbar-item-icon-and-label");
 
-        
     }
 
     return element;
+}
+
+function setSidebarCaretIcon(caret, open) {
+    if(!caret) {
+        return;
+    }
+
+    caret.innerHTML = "";
+    caret.appendChild(getItemIcon(open ? "ic_fluent_caret_down_20_regular" : "ic_fluent_caret_right_20_regular"));
+    caret.title = open ? "Collapse" : "Expand";
+    caret.setAttribute("aria-label", caret.title);
+}
+
+export function addSidebar(options) {
+    if(!options || !options.element) {
+        return null;
+    }
+
+    if(!adlIsInit) {
+        initADL();
+    }
+
+    const sidebar = {
+        element: options.element,
+        items: options.items || [],
+        selectedId: options.selectedId || null,
+        openState: {},
+        itemNodes: {},
+        onSelect: options.onSelect || null,
+        onToggle: options.onToggle || null
+    };
+
+    function getContextMenu(item, event) {
+        let menu = item.contextMenu;
+
+        if(typeof menu === "function") {
+            menu = menu(item, event);
+        }
+
+        if(!menu) {
+            return null;
+        }
+
+        if(Array.isArray(menu)) {
+            return {
+                items: menu
+            };
+        }
+
+        return menu;
+    }
+
+    function selectItem(id) {
+        sidebar.selectedId = id;
+
+        for(const key in sidebar.itemNodes) {
+            const node = sidebar.itemNodes[key];
+            const selected = key === id;
+
+            node.row.classList.toggle("adl-sidebar-item-selected", selected);
+            node.row.setAttribute("aria-selected", selected ? "true" : "false");
+        }
+    }
+
+    function toggleGroup(id) {
+        const node = sidebar.itemNodes[id];
+
+        if(!node || !node.hasChildren) {
+            return;
+        }
+
+        const open = !sidebar.openState[id];
+
+        sidebar.openState[id] = open;
+
+        node.group.classList.toggle("adl-sidebar-group-closed", !open);
+        node.row.setAttribute("aria-expanded", open ? "true" : "false");
+        setSidebarCaretIcon(node.caret, open);
+
+        if(node.item.onToggle) {
+            node.item.onToggle(open, node.item);
+        }
+
+        if(sidebar.onToggle) {
+            sidebar.onToggle(node.item, open);
+        }
+    }
+
+    function renderItems(items, container, path) {
+        for(let i = 0; i < items.length; i++) {
+            const item = items[i];
+
+            if(!item) {
+                continue;
+            }
+
+            if(item.type == "header") {
+                const header = createClassedElement("div", "adl-sidebar-header");
+
+                header.textContent = item.label || "";
+                container.appendChild(header);
+                continue;
+            }
+
+            if(item.type == "separator" || item.type == "seperator") {
+                container.appendChild(createClassedElement("div", "adl-sidebar-separator"));
+                continue;
+            }
+
+            const id = item.id ? String(item.id) : path + "-" + i;
+            const hasChildren = !!(item.children && item.children.length > 0);
+            const group = createClassedElement("div", "adl-sidebar-group");
+            const row = createClassedElement("div", "adl-sidebar-item");
+
+            row.dataset.itemId = id;
+
+            if(hasChildren) {
+                row.classList.add("adl-sidebar-item-expandable");
+            }
+
+            row.tabIndex = item.disabled ? -1 : 0;
+            row.setAttribute("role", "button");
+            row.setAttribute("aria-selected", "false");
+
+            if(item.title || item.label) {
+                row.title = item.title || item.label;
+            }
+
+            if(item.className) {
+                const extraClasses = String(item.className).split(/\s+/);
+
+                for(let c = 0; c < extraClasses.length; c++) {
+                    if(extraClasses[c]) {
+                        row.classList.add(extraClasses[c]);
+                    }
+                }
+            }
+
+            if(item.disabled) {
+                row.classList.add("adl-sidebar-item-disabled");
+            }
+
+            let open = false;
+
+            if(hasChildren) {
+                if(typeof item.open === "boolean") {
+                    open = item.open;
+                    sidebar.openState[id] = open;
+                } else if(typeof sidebar.openState[id] === "boolean") {
+                    open = sidebar.openState[id];
+                } else {
+                    open = false;
+                    sidebar.openState[id] = false;
+                }
+
+                group.classList.toggle("adl-sidebar-group-closed", !open);
+                row.setAttribute("aria-expanded", open ? "true" : "false");
+            }
+
+            const selected = sidebar.selectedId ? (id === sidebar.selectedId) : (item.selected === true);
+
+            if(selected) {
+                row.classList.add("adl-sidebar-item-selected");
+                row.setAttribute("aria-selected", "true");
+            }
+
+            let caret = null;
+
+            if(hasChildren) {
+                caret = createClassedElement("button", "adl-sidebar-caret");
+                caret.type = "button";
+
+                setSidebarCaretIcon(caret, open);
+
+                caret.onclick = function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    toggleGroup(id);
+                };
+
+                row.appendChild(caret);
+            }
+
+            if(item.color) {
+                const dot = createClassedElement("div", "adl-sidebar-item-color");
+
+                dot.style.backgroundColor = item.color;
+                row.appendChild(dot);
+            }
+
+            if(item.icon) {
+                const iconHolder = createClassedElement("div", "adl-sidebar-item-icon");
+
+                iconHolder.appendChild(getItemIcon(item.icon, item.iconColor));
+                row.appendChild(iconHolder);
+            }
+
+            const content = createClassedElement("div", "adl-sidebar-item-content");
+            const title = createClassedElement("div", "adl-sidebar-item-title");
+
+            title.textContent = item.label || "";
+            content.appendChild(title);
+
+            if(item.subtitle) {
+                const subtitle = createClassedElement("div", "adl-sidebar-item-subtitle");
+
+                subtitle.textContent = item.subtitle;
+                content.appendChild(subtitle);
+            }
+
+            row.appendChild(content);
+
+            if(item.actions && item.actions.length > 0) {
+                const actions = createClassedElement("div", "adl-sidebar-item-actions");
+
+                for(let a = 0; a < item.actions.length; a++) {
+                    const action = item.actions[a];
+
+                    if(!action || action.hidden) {
+                        continue;
+                    }
+
+                    const button = createClassedElement("button", "adl-sidebar-item-action");
+
+                    button.type = "button";
+
+                    if(action.title) {
+                        button.title = action.title;
+                        button.setAttribute("aria-label", action.title);
+                    }
+
+                    if(action.icon) {
+                        button.appendChild(getItemIcon(action.icon, action.color));
+                    }
+
+                    button.onclick = function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+
+                        if(action.func) {
+                            action.func(e);
+                        }
+                    };
+
+                    actions.appendChild(button);
+                }
+
+                if(actions.children.length > 0) {
+                    row.appendChild(actions);
+                }
+            }
+
+            row.onclick = function(e) {
+                if(item.disabled) {
+                    return;
+                }
+
+                if(item.func) {
+                    selectItem(id);
+                    item.func(e);
+
+                    if(sidebar.onSelect) {
+                        sidebar.onSelect(item, e);
+                    }
+                } else if(hasChildren) {
+                    toggleGroup(id);
+                } else {
+                    selectItem(id);
+
+                    if(sidebar.onSelect) {
+                        sidebar.onSelect(item, e);
+                    }
+                }
+            };
+
+            row.onkeydown = function(e) {
+                if(e.target != row) {
+                    return;
+                }
+
+                if(e.key == "Enter" || e.key == " ") {
+                    e.preventDefault();
+                    row.click();
+                    return;
+                }
+
+                if(hasChildren && e.key == "ArrowRight" && !sidebar.openState[id]) {
+                    e.preventDefault();
+                    toggleGroup(id);
+                }
+
+                if(hasChildren && e.key == "ArrowLeft" && sidebar.openState[id]) {
+                    e.preventDefault();
+                    toggleGroup(id);
+                }
+            };
+
+            if(item.contextMenu) {
+                row.oncontextmenu = function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    const menu = getContextMenu(item, e);
+
+                    if(!menu || !menu.items || menu.items.length == 0) {
+                        return;
+                    }
+
+                    let x = e.clientX;
+                    let y = e.clientY;
+
+                    if(!x || !y) {
+                        const rect = row.getBoundingClientRect();
+
+                        x = rect.left;
+                        y = rect.bottom;
+                    }
+
+                    spawnMenu(menu, x, y);
+                };
+            }
+
+            group.appendChild(row);
+
+            if(hasChildren) {
+                const childHolder = createClassedElement("div", "adl-sidebar-children");
+
+                group.appendChild(childHolder);
+                renderItems(item.children, childHolder, id);
+            }
+
+            container.appendChild(group);
+            sidebar.itemNodes[id] = {
+                id: id,
+                group: group,
+                row: row,
+                caret: caret,
+                item: item,
+                hasChildren: hasChildren
+            };
+        }
+    }
+
+    function render() {
+        sidebar.itemNodes = {};
+        sidebar.element.innerHTML = "";
+        sidebar.element.classList.add("adl-sidebar-items");
+
+        renderItems(sidebar.items, sidebar.element, "adl-sidebar");
+    }
+
+    sidebar.setItems = function(items) {
+        sidebar.items = items || [];
+        render();
+    };
+
+    sidebar.setSelected = function(id) {
+        selectItem(id || null);
+    };
+
+    sidebar.expand = function(id) {
+        const node = sidebar.itemNodes[id];
+
+        if(node && node.hasChildren && !sidebar.openState[id]) {
+            toggleGroup(id);
+        }
+    };
+
+    sidebar.collapse = function(id) {
+        const node = sidebar.itemNodes[id];
+
+        if(node && node.hasChildren && sidebar.openState[id]) {
+            toggleGroup(id);
+        }
+    };
+
+    sidebar.getOpenIds = function() {
+        const ids = [];
+
+        for(const id in sidebar.openState) {
+            if(sidebar.openState[id]) {
+                ids.push(id);
+            }
+        }
+
+        return ids;
+    };
+
+    sidebar.destroy = function() {
+        sidebar.element.innerHTML = "";
+        sidebar.element.classList.remove("adl-sidebar-items");
+        sidebar.itemNodes = {};
+    };
+
+    render();
+
+    return sidebar;
+}
+
+export function addTabs(options) {
+    if(!options || !options.element) {
+        return null;
+    }
+
+    if(!adlIsInit) {
+        initADL();
+    }
+
+    const tabs = {
+        element: options.element,
+        items: options.items || [],
+        activeId: (options.activeId != null) ? String(options.activeId) : null,
+        showNewTab: options.showNewTab !== false,
+        onSelect: options.onSelect || null,
+        onClose: options.onClose || null,
+        onNewTab: options.onNewTab || null
+    };
+
+    let wheelListener = null;
+
+    function getTabId(item, index) {
+        if(item && item.id != null) {
+            return String(item.id);
+        }
+
+        return "adl-tab-" + index;
+    }
+
+    function findItem(id) {
+        for(let i = 0; i < tabs.items.length; i++) {
+            if(getTabId(tabs.items[i], i) == id) {
+                return tabs.items[i];
+            }
+        }
+
+        return null;
+    }
+
+    function findTabElement(id) {
+        const elements = tabs.element.querySelectorAll(".adl-tab");
+
+        for(let i = 0; i < elements.length; i++) {
+            if(elements[i].dataset.tabId == id) {
+                return elements[i];
+            }
+        }
+
+        return null;
+    }
+
+    function scrollTo(id) {
+        const element = findTabElement(id);
+
+        if(!element) {
+            return;
+        }
+
+        if(element.scrollIntoView) {
+            element.scrollIntoView({
+                block: "nearest",
+                inline: "nearest"
+            });
+        }
+
+        const container = tabs.element;
+        const style = getComputedStyle(container);
+        const padLeft = parseFloat(style.paddingLeft) || 0;
+        const padRight = parseFloat(style.paddingRight) || 0;
+        const containerRect = container.getBoundingClientRect();
+        const elementRect = element.getBoundingClientRect();
+
+        if(elementRect.left < containerRect.left + padLeft) {
+            container.scrollLeft -= (containerRect.left + padLeft) - elementRect.left;
+        } else if(elementRect.right > containerRect.right - padRight) {
+            container.scrollLeft += elementRect.right - (containerRect.right - padRight);
+        }
+    }
+
+    function updateActiveState() {
+        const elements = tabs.element.querySelectorAll(".adl-tab");
+
+        for(let i = 0; i < elements.length; i++) {
+            const element = elements[i];
+            const active = element.dataset.tabId == tabs.activeId;
+            const close = element.querySelector(".adl-tab-close");
+
+            element.classList.toggle("adl-tab-active", active);
+            element.setAttribute("aria-selected", active ? "true" : "false");
+            element.tabIndex = active ? 0 : -1;
+
+            if(close) {
+                close.tabIndex = active ? 0 : -1;
+            }
+        }
+    }
+
+    function activate(id, item, event, focus) {
+        if(!tabs.items.length || id == tabs.activeId) {
+            if(focus) {
+                const current = findTabElement(id);
+
+                if(current) {
+                    current.focus();
+                }
+            }
+
+            return;
+        }
+
+        const previousId = tabs.activeId;
+
+        tabs.activeId = id;
+        updateActiveState();
+        scrollTo(id);
+
+        if(focus) {
+            const current = findTabElement(id);
+
+            if(current) {
+                current.focus();
+            }
+        }
+
+        if(tabs.onSelect) {
+            const result = tabs.onSelect(id, item, event);
+
+            if(result === false) {
+                tabs.activeId = previousId;
+                updateActiveState();
+                scrollTo(previousId);
+            }
+        }
+    }
+
+    function closeTab(id, item, event) {
+        if(tabs.onClose) {
+            tabs.onClose(id, item, event);
+        }
+    }
+
+    function render() {
+        tabs.element.innerHTML = "";
+        tabs.element.classList.add("adl-tabs");
+        tabs.element.setAttribute("role", "tablist");
+
+        let activeId = tabs.activeId;
+        let activeItem = activeId ? findItem(activeId) : null;
+
+        if(!activeItem && tabs.items.length > 0) {
+            for(let i = 0; i < tabs.items.length; i++) {
+                if(tabs.items[i] && tabs.items[i].active) {
+                    activeItem = tabs.items[i];
+                    activeId = getTabId(activeItem, i);
+                    break;
+                }
+            }
+        }
+
+        if(!activeItem && tabs.items.length > 0) {
+            activeItem = tabs.items[0];
+            activeId = getTabId(activeItem, 0);
+        }
+
+        tabs.activeId = activeItem ? activeId : null;
+
+        for(let i = 0; i < tabs.items.length; i++) {
+            const item = tabs.items[i];
+
+            if(!item) {
+                continue;
+            }
+
+            const id = getTabId(item, i);
+            const active = id == tabs.activeId;
+            const tab = createClassedElement("div", "adl-tab");
+
+            tab.dataset.tabId = id;
+            tab.setAttribute("role", "tab");
+            tab.setAttribute("aria-selected", active ? "true" : "false");
+            tab.tabIndex = active ? 0 : -1;
+
+            if(item.className) {
+                const classes = String(item.className).split(/\s+/);
+
+                for(let c = 0; c < classes.length; c++) {
+                    if(classes[c]) {
+                        tab.classList.add(classes[c]);
+                    }
+                }
+            }
+
+            if(item.title || item.label) {
+                tab.title = (item.title || item.label) + ((item.dirty || item.unsaved) ? " (unsaved)" : "");
+            }
+
+            if(item.icon) {
+                const iconHolder = createClassedElement("div", "adl-tab-icon");
+
+                iconHolder.appendChild(getItemIcon(item.icon, item.iconColor));
+                tab.appendChild(iconHolder);
+            }
+
+            const label = createClassedElement("div", "adl-tab-label");
+
+            label.textContent = item.label || "";
+            tab.appendChild(label);
+
+            if(item.dirty || item.unsaved) {
+                tab.appendChild(createClassedElement("div", "adl-tab-dirty"));
+            }
+
+            if(item.closable !== false) {
+                const close = createClassedElement("button", "adl-tab-close");
+
+                close.type = "button";
+                close.tabIndex = active ? 0 : -1;
+                close.title = "Close " + (item.label || "tab");
+                close.setAttribute("aria-label", close.title);
+                close.appendChild(getItemIcon("ic_fluent_dismiss_20_regular"));
+
+                close.onclick = function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    closeTab(id, item, e);
+                };
+
+                tab.appendChild(close);
+            }
+
+            tab.onclick = function(e) {
+                activate(id, item, e, false);
+            };
+
+            tab.onauxclick = function(e) {
+                if(e.button == 1 && item.closable !== false) {
+                    e.preventDefault();
+                    closeTab(id, item, e);
+                }
+            };
+
+            tab.onkeydown = function(e) {
+                if(e.target != tab) {
+                    return;
+                }
+
+                if(e.key == "Enter" || e.key == " ") {
+                    e.preventDefault();
+                    activate(id, item, e, true);
+                    return;
+                }
+
+                if(e.key == "ArrowLeft" || e.key == "ArrowRight" || e.key == "Home" || e.key == "End") {
+                    e.preventDefault();
+
+                    let nextIndex;
+
+                    if(e.key == "ArrowLeft") {
+                        nextIndex = i > 0 ? i - 1 : tabs.items.length - 1;
+                    } else if(e.key == "ArrowRight") {
+                        nextIndex = i < tabs.items.length - 1 ? i + 1 : 0;
+                    } else if(e.key == "Home") {
+                        nextIndex = 0;
+                    } else {
+                        nextIndex = tabs.items.length - 1;
+                    }
+
+                    const nextItem = tabs.items[nextIndex];
+                    const nextId = getTabId(nextItem, nextIndex);
+
+                    activate(nextId, nextItem, e, true);
+                }
+            };
+
+            tabs.element.appendChild(tab);
+        }
+
+        if(tabs.showNewTab) {
+            const newTab = createClassedElement("button", "adl-tab-new");
+
+            newTab.type = "button";
+            newTab.title = "New tab";
+            newTab.setAttribute("aria-label", "New tab");
+            newTab.appendChild(getItemIcon("ic_fluent_add_20_regular"));
+
+            newTab.onclick = function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+
+                if(tabs.onNewTab) {
+                    tabs.onNewTab(e);
+                }
+            };
+
+            tabs.element.appendChild(newTab);
+        }
+
+        updateActiveState();
+
+        if(tabs.activeId) {
+            scrollTo(tabs.activeId);
+        }
+    }
+
+    tabs.setItems = function(items) {
+        tabs.items = items || [];
+
+        if(tabs.activeId && !findItem(tabs.activeId)) {
+            tabs.activeId = null;
+        }
+
+        render();
+    };
+
+    tabs.setActive = function(id) {
+        if(id != null && !findItem(String(id))) {
+            return;
+        }
+
+        tabs.activeId = id != null ? String(id) : null;
+        updateActiveState();
+
+        if(tabs.activeId) {
+            scrollTo(tabs.activeId);
+        }
+    };
+
+    tabs.getActiveId = function() {
+        return tabs.activeId;
+    };
+
+    tabs.getActiveItem = function() {
+        return tabs.activeId ? findItem(tabs.activeId) : null;
+    };
+
+    tabs.scrollTo = function(id) {
+        scrollTo(String(id));
+    };
+
+    tabs.setShowNewTab = function(show) {
+        tabs.showNewTab = show !== false;
+        render();
+    };
+
+    tabs.destroy = function() {
+        if(wheelListener) {
+            tabs.element.removeEventListener("wheel", wheelListener);
+        }
+
+        tabs.element.innerHTML = "";
+        tabs.element.classList.remove("adl-tabs");
+        tabs.element.removeAttribute("role");
+    };
+
+    tabs.element.classList.add("adl-tabs");
+    tabs.element.setAttribute("role", "tablist");
+
+    wheelListener = function(e) {
+        if(tabs.element.scrollWidth <= tabs.element.clientWidth) {
+            return;
+        }
+
+        if(Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
+            tabs.element.scrollLeft += e.deltaY;
+            e.preventDefault();
+        }
+    };
+
+    tabs.element.addEventListener("wheel", wheelListener, {
+        passive: false
+    });
+
+    render();
+
+    return tabs;
+}
+
+const adlAppShells = [];
+
+function splitShellItems(items) {
+    const leading = [];
+    const trailing = [];
+    let divider = null;
+
+    if(!items) {
+        items = [];
+    }
+
+    for(let i = 0; i < items.length; i++) {
+        const item = items[i];
+
+        if(!divider && item && (item.type == "spacer" || item.type == "title")) {
+            divider = item;
+        } else if(divider) {
+            trailing.push(item);
+        } else {
+            leading.push(item);
+        }
+    }
+
+    return {
+        leading: leading,
+        divider: divider,
+        trailing: trailing
+    };
+}
+
+function buildAutoTitlebarItems(shell) {
+    const items = [];
+
+    if(shell.icon) {
+        items.push({
+            type: "button",
+            icon: shell.icon
+        });
+    }
+
+    if(shell.title) {
+        items.push({
+            type: "title",
+            label: shell.title
+        });
+    }
+
+    return items;
+}
+
+function applyPlatformTitlebarItems(items) {
+    if(getPlatform() != "mac") {
+        return items;
+    }
+
+    const split = splitShellItems(items);
+    const result = [];
+
+    if(split.divider) {
+        if(split.divider.type == "title") {
+            result.push(Object.assign({}, split.divider, {
+                centered: false
+            }));
+        } else {
+            result.push(split.divider);
+        }
+    }
+
+    for(let i = 0; i < split.trailing.length; i++) {
+        result.push(split.trailing[i]);
+    }
+
+    return result;
+}
+
+function insertShellCenterItem(items, centerElement) {
+    const split = splitShellItems(items);
+    const result = [];
+
+    for(let i = 0; i < split.leading.length; i++) {
+        result.push(split.leading[i]);
+    }
+
+    result.push({
+        type: "element",
+        element: centerElement,
+        fill: true,
+        center: true
+    });
+
+    for(let i = 0; i < split.trailing.length; i++) {
+        result.push(split.trailing[i]);
+    }
+
+    return result;
+}
+
+function mergeShellChromeItems(toolbarItems, titlebarItems, centerElement) {
+    const toolbar = splitShellItems(toolbarItems);
+    const titlebar = splitShellItems(titlebarItems);
+    const result = [];
+
+    for(let i = 0; i < toolbar.leading.length; i++) {
+        result.push(toolbar.leading[i]);
+    }
+
+    let centerItem = null;
+
+    if(centerElement) {
+        centerItem = {
+            type: "element",
+            element: centerElement,
+            fill: true,
+            center: true
+        };
+    } else if(titlebar.divider && titlebar.divider.type == "title") {
+        centerItem = Object.assign({}, titlebar.divider, {
+            centered: false,
+            center: true
+        });
+    } else if(toolbar.divider) {
+        centerItem = toolbar.divider;
+    } else if(titlebar.trailing.length > 0) {
+        centerItem = {
+            type: "spacer"
+        };
+    }
+
+    if(centerItem) {
+        result.push(centerItem);
+    }
+
+    for(let i = 0; i < titlebar.trailing.length; i++) {
+        result.push(titlebar.trailing[i]);
+    }
+
+    for(let i = 0; i < toolbar.trailing.length; i++) {
+        result.push(toolbar.trailing[i]);
+    }
+
+    return result;
+}
+
+function mergeShellChromeItemsLeftTitle(toolbarItems, titlebarItems) {
+    const toolbar = splitShellItems(toolbarItems);
+    const titlebar = splitShellItems(titlebarItems);
+    const result = [];
+
+    for(let i = 0; i < toolbar.leading.length; i++) {
+        result.push(toolbar.leading[i]);
+    }
+
+    if(titlebar.divider && titlebar.divider.type == "title") {
+        result.push(Object.assign({}, titlebar.divider, {
+            centered: false
+        }));
+    }
+
+    if(toolbar.divider) {
+        result.push(toolbar.divider);
+    } else if(toolbar.trailing.length > 0 || titlebar.trailing.length > 0) {
+        result.push({
+            type: "spacer"
+        });
+    }
+
+    for(let i = 0; i < titlebar.trailing.length; i++) {
+        result.push(titlebar.trailing[i]);
+    }
+
+    for(let i = 0; i < toolbar.trailing.length; i++) {
+        result.push(toolbar.trailing[i]);
+    }
+
+    return result;
+}
+
+function buildSidebarToggleItem(shell) {
+    if(isOverlaySidebar(shell)) {
+        const open = !!shell.sidebarOverlayOpen;
+
+        return {
+            type: "button",
+            icon: open ? "ic_fluent_dismiss_20_regular" : "ic_fluent_navigation_20_regular",
+            title: open ? "Close navigation" : "Open navigation",
+            pin: true,
+            func: function() {
+                shell.setSidebarOverlayOpen(!open);
+            }
+        };
+    }
+
+    const collapsed = !shell.sidebarVisible;
+    const compact = collapsed && getShellSidebarCollapseMode(shell) == "compact";
+
+    return {
+        type: "button",
+        icon: collapsed ? "ic_fluent_panel_left_expand_20_regular" : "ic_fluent_panel_left_contract_20_regular",
+        title: collapsed ? (compact ? "Expand sidebar" : "Show sidebar") : "Hide sidebar",
+        pin: true,
+        func: function() {
+            shell.setSidebarVisible(collapsed);
+        }
+    };
+}
+
+function isOverlaySidebar(shell) {
+    if(!shell.sidebar) {
+        return false;
+    }
+
+    const breakpoint = shell.sidebarOverlayBreakpoint || 0;
+
+    if(breakpoint <= 0) {
+        return false;
+    }
+
+    return window.innerWidth < breakpoint;
+}
+
+function getShellSidebarCollapseMode(shell) {
+    const mode = shell.sidebarCollapseMode || "auto";
+
+    if(mode == "auto") {
+        return getPlatform() == "windows" ? "compact" : "hidden";
+    }
+
+    return mode;
+}
+
+function applyShellSidebarState(shell) {
+    if(!shell.root) {
+        return;
+    }
+
+    if(isOverlaySidebar(shell)) {
+        shell.root.classList.remove("adl-app-sidebar-compact", "adl-app-sidebar-collapsed");
+        return;
+    }
+
+    const compact = !shell.sidebarVisible && getShellSidebarCollapseMode(shell) == "compact";
+    const hidden = !shell.sidebarVisible && !compact;
+
+    shell.root.classList.toggle("adl-app-sidebar-compact", compact);
+    shell.root.classList.toggle("adl-app-sidebar-collapsed", hidden);
+}
+
+function getShellTabsPlacement(shell) {
+    const config = shell.tabsConfig;
+
+    if(!config) {
+        return null;
+    }
+
+    let placement = config.placement || "auto";
+
+    if(placement == "auto") {
+        placement = getPlatform() == "windows" ? "header" : "strip";
+    }
+
+    return placement == "header" ? "header" : "strip";
+}
+
+function updateShellTabs(shell) {
+    const config = shell.tabsConfig;
+
+    if(!config) {
+        if(shell.tabsElement && shell.tabsElement.parentElement) {
+            shell.tabsElement.parentElement.removeChild(shell.tabsElement);
+        }
+
+        if(shell.tabStripElement) {
+            shell.tabStripElement.style.display = "none";
+        }
+
+        shell.root.classList.remove("adl-app-has-tabs-strip");
+        shell.tabsCenter = null;
+        shell.tabsPlacement = null;
+        shell.tabsConfigDirty = false;
+
+        return;
+    }
+
+    if(!shell.tabsElement) {
+        if(config.widget && config.widget.element) {
+            shell.tabsWidget = config.widget;
+            shell.tabsElement = config.widget.element;
+        } else {
+            shell.tabsElement = createClassedElement("div", "adl-tabs");
+
+            shell.tabsWidget = addTabs({
+                element: shell.tabsElement,
+                items: config.items || [],
+                activeId: config.activeId,
+                showNewTab: config.showNewTab,
+                onSelect: config.onSelect,
+                onClose: config.onClose,
+                onNewTab: config.onNewTab
+            });
+
+            shell.tabsCreatedByShell = true;
+        }
+
+        shell.tabs = shell.tabsWidget;
+    }
+
+    if(shell.tabsWidget && shell.tabsConfigDirty) {
+        if(config.items) {
+            shell.tabsWidget.setItems(config.items);
+        }
+
+        if(typeof config.showNewTab !== "undefined" && shell.tabsWidget.setShowNewTab) {
+            shell.tabsWidget.setShowNewTab(config.showNewTab);
+        }
+
+        if("activeId" in config && shell.tabsWidget.setActive) {
+            shell.tabsWidget.setActive(config.activeId);
+        }
+
+        shell.tabsConfigDirty = false;
+    }
+
+    const placement = getShellTabsPlacement(shell);
+
+    shell.tabsPlacement = placement;
+
+    if(placement == "header") {
+        shell.tabsCenter = shell.tabsElement;
+        shell.tabsElement.classList.add("adl-tabs-header");
+        shell.tabsElement.classList.remove("adl-tabs-strip");
+        shell.root.classList.remove("adl-app-has-tabs-strip");
+
+        if(shell.tabStripElement) {
+            shell.tabStripElement.style.display = "none";
+        }
+    } else {
+        shell.tabsCenter = null;
+        shell.tabsElement.classList.add("adl-tabs-strip");
+        shell.tabsElement.classList.remove("adl-tabs-header");
+
+        if(!shell.tabStripElement) {
+            shell.tabStripElement = createClassedElement("div", "adl-app-tab-strip");
+            shell.root.appendChild(shell.tabStripElement);
+        }
+
+        shell.tabStripElement.style.display = "";
+
+        if(shell.tabsElement.parentElement !== shell.tabStripElement) {
+            shell.tabStripElement.appendChild(shell.tabsElement);
+        }
+
+        shell.root.classList.add("adl-app-has-tabs-strip");
+    }
+}
+
+function renderAppShellChrome(shell) {
+    const platform = getPlatform();
+    const wco = isWcoActive();
+    const overlay = isOverlaySidebar(shell);
+
+    applyShellSidebarState(shell);
+    updateShellTabs(shell);
+
+    shell.sidebarOverlayActive = overlay;
+    shell.root.classList.toggle("adl-app-sidebar-overlay", overlay);
+
+    if(overlay) {
+        shell.root.classList.toggle("adl-app-sidebar-overlay-open", !!shell.sidebarOverlayOpen);
+    } else {
+        shell.sidebarOverlayOpen = false;
+        shell.root.classList.remove("adl-app-sidebar-overlay-open");
+    }
+
+    if(shell.sidebarElement) {
+        if(overlay) {
+            shell.sidebarElement.inert = !shell.sidebarOverlayOpen;
+            shell.sidebarElement.setAttribute("aria-hidden", shell.sidebarOverlayOpen ? "false" : "true");
+        } else {
+            shell.sidebarElement.inert = false;
+            shell.sidebarElement.removeAttribute("aria-hidden");
+        }
+    }
+
+    const contentInert = overlay && shell.sidebarOverlayOpen;
+    const overlayTargets = [shell.chrome, shell.tabStripElement, shell.contentElement, shell.bottomBarElement, shell.adUnitElement];
+
+    for(let i = 0; i < overlayTargets.length; i++) {
+        if(overlayTargets[i]) {
+            overlayTargets[i].inert = contentInert;
+        }
+    }
+
+    const hasSidebar = !!shell.sidebar;
+    const chromeStyle = (shell.sidebar && shell.sidebar.chromeStyle) || "auto";
+    let split = false;
+
+    if(hasSidebar && !overlay) {
+        if(chromeStyle == "split") {
+            split = true;
+        } else if(chromeStyle == "auto") {
+            split = platform == "linux" || platform == "mac";
+        }
+    }
+
+    const merged = platform == "linux" || split || !wco;
+    const compactSidebar = !shell.sidebarVisible && getShellSidebarCollapseMode(shell) == "compact";
+    const toggleInSidebar = !overlay && split && platform != "mac" && (shell.sidebarVisible || compactSidebar);
+    const titlebarItems = shell.titlebarItems || buildAutoTitlebarItems(shell);
+    const effectiveTitlebarItems = wco ? titlebarItems : [];
+    let toolbarItems = shell.toolbarItems || [];
+    let sidebarHeaderItems = [];
+
+    if(hasSidebar && shell.sidebar.collapsible && shell.showSidebarToggle) {
+        if(toggleInSidebar) {
+            sidebarHeaderItems.push(buildSidebarToggleItem(shell));
+        } else {
+            toolbarItems = [buildSidebarToggleItem(shell)].concat(toolbarItems);
+        }
+    }
+
+    if(split && shell.sidebar.header) {
+        if(shell.sidebar.header.items) {
+            sidebarHeaderItems = sidebarHeaderItems.concat(shell.sidebar.header.items);
+        }
+
+        if(shell.sidebar.header.element) {
+            sidebarHeaderItems.push({
+                type: "element",
+                element: shell.sidebar.header.element,
+                fill: true
+            });
+        }
+    }
+
+    shell.root.classList.toggle("adl-app-split", split);
+    shell.root.classList.toggle("adl-app-split-wco", split && wco);
+
+    shell.sidebarChrome.innerHTML = "";
+
+    if(wco && split) {
+        shell.sidebarChrome.classList.add("adl-window-drag");
+    } else {
+        shell.sidebarChrome.classList.remove("adl-window-drag");
+    }
+
+    if(split && sidebarHeaderItems.length > 0) {
+        addToolbar({
+            element: shell.sidebarChrome,
+            items: sidebarHeaderItems
+        });
+    }
+
+    if(shell.secondaryToolbarElement && shell.secondaryToolbarElement.parentNode) {
+        shell.secondaryToolbarElement.parentNode.removeChild(shell.secondaryToolbarElement);
+    }
+
+    shell.root.classList.remove("adl-app-has-secondary");
+    shell.secondaryToolbarElement = null;
+
+    shell.chrome.innerHTML = "";
+    shell.titlebarElement = null;
+    shell.toolbarElement = null;
+
+    const centerElement = shell.tabsCenter || shell.center;
+    const titlebarRenderItems = merged ? [] : (centerElement ? insertShellCenterItem(effectiveTitlebarItems, centerElement) : applyPlatformTitlebarItems(effectiveTitlebarItems));
+    const showTitlebar = !merged && titlebarRenderItems.length > 0;
+
+    if(showTitlebar) {
+        const titlebar = createClassedElement("div", "adl-app-titlebar");
+
+        if(wco) {
+            if(split && platform == "mac") {
+                titlebar.classList.add("adl-window-drag");
+            } else {
+                titlebar.classList.add("adl-main-app-toolbar");
+            }
+        }
+
+        shell.chrome.appendChild(titlebar);
+
+        addToolbar({
+            element: titlebar,
+            items: titlebarRenderItems
+        });
+
+        shell.titlebarElement = titlebar;
+    }
+
+    const toolbar = createClassedElement("div", "adl-app-toolbar");
+
+    if(wco && !showTitlebar) {
+        if(split && platform == "mac") {
+            toolbar.classList.add("adl-window-drag");
+        } else {
+            toolbar.classList.add("adl-main-app-toolbar");
+        }
+    }
+
+    shell.chrome.appendChild(toolbar);
+
+    let items = toolbarItems;
+
+    if(merged) {
+        if(split && platform == "mac" && !centerElement) {
+            items = mergeShellChromeItemsLeftTitle(toolbarItems, effectiveTitlebarItems);
+        } else {
+            items = mergeShellChromeItems(toolbarItems, effectiveTitlebarItems, centerElement);
+        }
+    }
+
+    addToolbar({
+        element: toolbar,
+        items: items
+    });
+
+    shell.toolbarElement = toolbar;
+    shell.renderedToolbarItems = items;
+    shell.secondaryToolbarElement = null;
+
+    if(shell.secondaryToolbarItems && shell.secondaryToolbarItems.length > 0) {
+        const secondaryToolbar = createClassedElement("div", "adl-app-secondary-toolbar");
+
+        shell.root.appendChild(secondaryToolbar);
+
+        addToolbar({
+            element: secondaryToolbar,
+            items: shell.secondaryToolbarItems
+        });
+
+        shell.secondaryToolbarElement = secondaryToolbar;
+        shell.root.classList.add("adl-app-has-secondary");
+    }
+
+    if(shell.secondaryToolbarElement) {
+        shell.secondaryToolbarElement.inert = contentInert;
+    }
+
+    const connectedTabs = platform == "windows" && shell.tabsPlacement == "header" && !!shell.titlebarElement && !!shell.tabsElement && shell.titlebarElement.contains(shell.tabsElement);
+
+    shell.root.classList.toggle("adl-app-tabs-connected", connectedTabs);
+
+    scheduleShellToolbarFit(shell);
+
+    if(shell.tabsWidget && shell.tabsWidget.getActiveId && shell.tabsWidget.scrollTo) {
+        const activeId = shell.tabsWidget.getActiveId();
+
+        if(activeId) {
+            shell.tabsWidget.scrollTo(activeId);
+        }
+    }
+}
+
+function fitShellToolbar(shell) {
+    if(!shell.overflowEnabled || !shell.toolbarElement || !shell.renderedToolbarItems) {
+        return;
+    }
+
+    const split = splitShellItems(shell.renderedToolbarItems);
+    const leading = split.leading.slice();
+    const divider = split.divider;
+    const trailing = split.trailing.slice();
+    const overflow = [];
+    const moreButton = {
+        type: "button",
+        icon: "ic_fluent_more_horizontal_20_regular",
+        title: "More",
+        menu: {
+            title: "More",
+            items: []
+        }
+    };
+
+    function render() {
+        const tabsInToolbar = !!(shell.tabsElement && shell.toolbarElement.contains(shell.tabsElement));
+        const tabsScrollLeft = tabsInToolbar ? shell.tabsElement.scrollLeft : 0;
+        const items = leading.slice();
+
+        if(overflow.length > 0) {
+            items.push(moreButton);
+        }
+
+        if(divider) {
+            items.push(divider);
+        }
+
+        for(let i = 0; i < trailing.length; i++) {
+            items.push(trailing[i]);
+        }
+
+        shell.toolbarElement.innerHTML = "";
+
+        addToolbar({
+            element: shell.toolbarElement,
+            items: items
+        });
+
+        if(tabsInToolbar && shell.toolbarElement.contains(shell.tabsElement)) {
+            shell.tabsElement.scrollLeft = tabsScrollLeft;
+        }
+    }
+
+    function isOverflowing() {
+        const toolbar = shell.toolbarElement.querySelector(".adl-toolbar");
+
+        if(!toolbar || toolbar.clientWidth <= 0) {
+            return false;
+        }
+
+        return toolbar.scrollWidth > (toolbar.clientWidth + 1);
+    }
+
+    render();
+
+    while(isOverflowing()) {
+        let moveIndex = -1;
+
+        for(let i = leading.length - 1; i >= 0; i--) {
+            const item = leading[i];
+
+            if(item && item.type == "button" && !item.label && !item.pin && item.title && item.icon && (item.func || item.menu)) {
+                moveIndex = i;
+                break;
+            }
+        }
+
+        if(moveIndex == -1) {
+            break;
+        }
+
+        const moved = leading.splice(moveIndex, 1)[0];
+
+        overflow.unshift(moved);
+
+        moreButton.menu.items = [];
+
+        for(let i = 0; i < overflow.length; i++) {
+            const item = overflow[i];
+            const menuItem = {
+                title: item.title || "Action",
+                icon: item.icon
+            };
+
+            if(item.iconColor) {
+                menuItem.iconColor = item.iconColor;
+            }
+
+            if(item.menu) {
+                menuItem.menu = item.menu;
+            }
+
+            if(item.func) {
+                menuItem.func = item.func;
+            }
+
+            moreButton.menu.items.push(menuItem);
+        }
+
+        render();
+    }
+}
+
+function scheduleShellToolbarFit(shell) {
+    if(!shell.overflowEnabled) {
+        return;
+    }
+
+    if(shell.fitTimeout) {
+        clearTimeout(shell.fitTimeout);
+    }
+
+    shell.fitTimeout = setTimeout(function() {
+        shell.fitTimeout = null;
+        fitShellToolbar(shell);
+    }, 0);
+}
+
+function updateAppShells() {
+    for(let i = 0; i < adlAppShells.length; i++) {
+        renderAppShellChrome(adlAppShells[i]);
+    }
+}
+
+export function addAppShell(options) {
+    if(!options) {
+        options = {};
+    }
+
+    if(!adlIsInit) {
+        initADL();
+    }
+
+    let root = options.element || null;
+
+    if(!root) {
+        root = createClassedElement("div", "adl-grid-wrapper adl-app-shell");
+        document.body.appendChild(root);
+    } else {
+        root.classList.add("adl-app-shell");
+        root.innerHTML = "";
+    }
+
+    const shell = {
+        root: root,
+        sidebarChrome: createClassedElement("div", "adl-app-sidebar-chrome"),
+        chrome: createClassedElement("div", "adl-app-chrome"),
+        contentElement: createClassedElement("div", "adl-app-content"),
+        sidebarElement: null,
+        bottomBarElement: null,
+        adUnitElement: null,
+        title: options.title || "",
+        icon: options.icon || null,
+        center: options.center || null,
+        toolbarItems: options.toolbar ? (options.toolbar.items || []) : [],
+        titlebarItems: options.titlebar ? (options.titlebar.items || []) : null,
+        secondaryToolbarItems: options.secondaryToolbar ? (options.secondaryToolbar.items || []) : [],
+        sidebar: options.sidebar || null,
+        sidebarVisible: true,
+        sidebarOverlayBreakpoint: (options.sidebar && typeof options.sidebar.overlayBreakpoint !== "undefined") ? options.sidebar.overlayBreakpoint : 600,
+        sidebarOverlayWidth: (options.sidebar && options.sidebar.overlayWidth) ? options.sidebar.overlayWidth : 320,
+        sidebarOverlayOpen: false,
+        sidebarOverlayActive: false,
+        sidebarCollapseMode: (options.sidebar && options.sidebar.collapseMode) ? options.sidebar.collapseMode : "auto",
+        sidebarCompactWidth: (options.sidebar && options.sidebar.compactWidth) ? options.sidebar.compactWidth : 64,
+        tabsConfig: options.tabs || null,
+        tabsConfigDirty: !!options.tabs,
+        tabsWidget: null,
+        tabsElement: null,
+        tabsCreatedByShell: false,
+        tabStripElement: null,
+        tabsPlacement: null,
+        tabsCenter: null,
+        tabs: null,
+        showSidebarToggle: options.sidebarToggle !== false,
+        overflowEnabled: options.toolbarOverflow !== false,
+        createdRoot: !options.element
+    };
+
+    if(options.sidebar) {
+        root.classList.add("adl-app-has-sidebar");
+        shell.sidebarElement = createClassedElement("div", "adl-app-sidebar");
+
+        if(options.sidebar.element) {
+            shell.sidebarElement.appendChild(options.sidebar.element);
+        }
+
+        if(options.sidebar.width) {
+            root.style.setProperty("--adl-app-sidebar-width", options.sidebar.width + "px");
+        }
+
+        root.style.setProperty("--adl-app-sidebar-compact-width", shell.sidebarCompactWidth + "px");
+        root.style.setProperty("--adl-app-sidebar-overlay-width", shell.sidebarOverlayWidth + "px");
+
+        shell.sidebarScrim = createClassedElement("div", "adl-app-sidebar-scrim");
+
+        shell.sidebarScrim.onclick = function() {
+            shell.setSidebarOverlayOpen(false);
+        };
+
+        root.appendChild(shell.sidebarScrim);
+
+        shell.sidebarClickListener = function(e) {
+            if(!isOverlaySidebar(shell) || !shell.sidebarOverlayOpen) {
+                return;
+            }
+
+            let target = e.target;
+
+            if(target && target.closest) {
+                const control = target.closest("button, a, input, select, textarea, .adl-sidebar-caret, .adl-sidebar-item-action, .adl-sidebar-item-expandable");
+
+                if(control) {
+                    return;
+                }
+            }
+
+            while(target && target != shell.sidebarElement) {
+                if(target.classList && target.classList.contains("adl-sidebar-item")) {
+                    shell.setSidebarOverlayOpen(false);
+                    return;
+                }
+
+                target = target.parentElement;
+            }
+        };
+
+        shell.sidebarElement.addEventListener("click", shell.sidebarClickListener);
+
+        if(options.sidebar.visible === false) {
+            shell.sidebarVisible = false;
+            applyShellSidebarState(shell);
+        }
+    } else {
+        root.classList.add("adl-app-no-sidebar");
+    }
+
+    if(options.content) {
+        shell.contentElement.appendChild(options.content);
+    }
+
+    root.appendChild(shell.sidebarChrome);
+    root.appendChild(shell.chrome);
+
+    if(shell.sidebarElement) {
+        root.appendChild(shell.sidebarElement);
+    }
+
+    root.appendChild(shell.contentElement);
+
+    if(options.bottomBar) {
+        shell.bottomBarElement = createClassedElement("div", "adl-app-bottombar");
+
+        if(options.bottomBar !== true) {
+            shell.bottomBarElement.appendChild(options.bottomBar);
+        }
+
+        root.appendChild(shell.bottomBarElement);
+    }
+
+    if(options.adUnit) {
+        shell.adUnitElement = createClassedElement("div", "adl-app-adunit");
+
+        if(options.adUnit !== true) {
+            shell.adUnitElement.appendChild(options.adUnit);
+        }
+
+        root.appendChild(shell.adUnitElement);
+    }
+
+    shell.scrollElement = options.scrollElement || null;
+
+    if(!shell.scrollElement && options.content && options.content.addEventListener) {
+        shell.scrollElement = options.content;
+    }
+
+    shell.refreshScrollState = function() {
+        if(!shell.root) {
+            return;
+        }
+
+        const scrolled = shell.scrollElement ? shell.scrollElement.scrollTop > 0 : false;
+
+        shell.root.classList.toggle("adl-app-scrolled", scrolled);
+    };
+
+    if(shell.scrollElement) {
+        shell.scrollElement.addEventListener("scroll", shell.refreshScrollState, {
+            passive: true
+        });
+    }
+
+    shell.sidebarScrollElement = (options.sidebar && options.sidebar.scrollElement) ? options.sidebar.scrollElement : null;
+
+    shell.refreshSidebarScrollState = function() {
+        if(!shell.root) {
+            return;
+        }
+
+        let scrolled = false;
+        const target = shell.sidebarScrollElement || shell.sidebarElement;
+
+        if(target) {
+            if(target.scrollTop > 0) {
+                scrolled = true;
+            } else if(target.querySelectorAll) {
+                const nodes = target.querySelectorAll("*");
+
+                for(let i = 0; i < nodes.length; i++) {
+                    if(nodes[i].scrollTop > 0) {
+                        scrolled = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        shell.root.classList.toggle("adl-app-sidebar-scrolled", scrolled);
+    };
+
+    if(shell.sidebarScrollElement) {
+        shell.sidebarScrollElement.addEventListener("scroll", shell.refreshSidebarScrollState, {
+            passive: true
+        });
+    } else if(shell.sidebarElement) {
+        shell.sidebarScrollListener = function(e) {
+            const target = e.target;
+
+            if(target && typeof target.scrollTop === "number") {
+                shell.root.classList.toggle("adl-app-sidebar-scrolled", target.scrollTop > 0);
+            }
+        };
+
+        shell.sidebarElement.addEventListener("scroll", shell.sidebarScrollListener, true);
+    }
+
+    shell.setChrome = function(chromeOptions) {
+        if(!chromeOptions) {
+            chromeOptions = {};
+        }
+
+        if("title" in chromeOptions) {
+            shell.title = chromeOptions.title || "";
+        }
+
+        if("icon" in chromeOptions) {
+            shell.icon = chromeOptions.icon || null;
+        }
+
+        if("center" in chromeOptions) {
+            shell.center = chromeOptions.center || null;
+        }
+
+        if("toolbar" in chromeOptions) {
+            shell.toolbarItems = (chromeOptions.toolbar && chromeOptions.toolbar.items) || [];
+        }
+
+        if("titlebar" in chromeOptions) {
+            shell.titlebarItems = (chromeOptions.titlebar && chromeOptions.titlebar.items) || [];
+        }
+
+        if("secondaryToolbar" in chromeOptions) {
+            shell.secondaryToolbarItems = (chromeOptions.secondaryToolbar && chromeOptions.secondaryToolbar.items) || [];
+        }
+
+        if("tabs" in chromeOptions) {
+            shell.tabsConfig = chromeOptions.tabs || null;
+            shell.tabsConfigDirty = true;
+        }
+
+        renderAppShellChrome(shell);
+    };
+
+    shell.setSidebarOverlayOpen = function(open) {
+        if(!isOverlaySidebar(shell)) {
+            return;
+        }
+
+        shell.sidebarOverlayOpen = !!open;
+        shell.root.classList.toggle("adl-app-sidebar-overlay-open", shell.sidebarOverlayOpen);
+
+        if(shell.sidebarElement) {
+            shell.sidebarElement.inert = !shell.sidebarOverlayOpen;
+            shell.sidebarElement.setAttribute("aria-hidden", shell.sidebarOverlayOpen ? "false" : "true");
+        }
+
+        renderAppShellChrome(shell);
+    };
+
+    shell.setSidebarVisible = function(visible) {
+        if(isOverlaySidebar(shell)) {
+            shell.setSidebarOverlayOpen(!!visible);
+            return;
+        }
+
+        shell.sidebarVisible = !!visible;
+
+        applyShellSidebarState(shell);
+        renderAppShellChrome(shell);
+        shell.refreshSidebarScrollState();
+    };
+
+    shell.toggleSidebar = function() {
+        if(isOverlaySidebar(shell)) {
+            shell.setSidebarOverlayOpen(!shell.sidebarOverlayOpen);
+            return;
+        }
+
+        shell.setSidebarVisible(!shell.sidebarVisible);
+    };
+
+    shell.destroy = function() {
+        const index = adlAppShells.indexOf(shell);
+
+        if(index > -1) {
+            adlAppShells.splice(index, 1);
+        }
+
+        if(shell.wcoListener && typeof navigator !== "undefined" && navigator.windowControlsOverlay && navigator.windowControlsOverlay.removeEventListener) {
+            navigator.windowControlsOverlay.removeEventListener("geometrychange", shell.wcoListener);
+        }
+
+        if(shell.scrollElement && shell.refreshScrollState) {
+            shell.scrollElement.removeEventListener("scroll", shell.refreshScrollState);
+        }
+
+        if(shell.sidebarScrollElement && shell.refreshSidebarScrollState) {
+            shell.sidebarScrollElement.removeEventListener("scroll", shell.refreshSidebarScrollState);
+        }
+
+        if(shell.sidebarElement && shell.sidebarScrollListener) {
+            shell.sidebarElement.removeEventListener("scroll", shell.sidebarScrollListener, true);
+        }
+
+        if(shell.sidebarElement && shell.sidebarClickListener) {
+            shell.sidebarElement.removeEventListener("click", shell.sidebarClickListener);
+        }
+
+        if(shell.overlayKeyListener) {
+            document.removeEventListener("keydown", shell.overlayKeyListener);
+        }
+
+        if(shell.sidebarScrim && shell.sidebarScrim.parentElement) {
+            shell.sidebarScrim.parentElement.removeChild(shell.sidebarScrim);
+        }
+
+        if(shell.tabsWidget && shell.tabsCreatedByShell && shell.tabsWidget.destroy) {
+            if(shell.tabsElement && shell.tabsElement.parentElement) {
+                shell.tabsElement.parentElement.removeChild(shell.tabsElement);
+            }
+
+            shell.tabsWidget.destroy();
+        }
+
+        if(shell.tabStripElement && shell.tabStripElement.parentElement) {
+            shell.tabStripElement.parentElement.removeChild(shell.tabStripElement);
+        }
+
+        if(shell.root) {
+            shell.root.classList.remove("adl-app-tabs-connected");
+        }
+
+        if(shell.resizeListener) {
+            window.removeEventListener("resize", shell.resizeListener);
+        }
+
+        if(shell.fitTimeout) {
+            clearTimeout(shell.fitTimeout);
+        }
+
+        if(shell.createdRoot && shell.root && shell.root.parentElement) {
+            shell.root.parentElement.removeChild(shell.root);
+        }
+    };
+
+    if(typeof navigator !== "undefined" && navigator.windowControlsOverlay && navigator.windowControlsOverlay.addEventListener) {
+        shell.wcoListener = function() {
+            renderAppShellChrome(shell);
+        };
+
+        navigator.windowControlsOverlay.addEventListener("geometrychange", shell.wcoListener);
+    }
+
+    shell.resizeListener = function() {
+        const overlay = isOverlaySidebar(shell);
+
+        if(overlay != shell.sidebarOverlayActive) {
+            shell.sidebarOverlayOpen = false;
+            renderAppShellChrome(shell);
+        } else {
+            scheduleShellToolbarFit(shell);
+        }
+    };
+
+    window.addEventListener("resize", shell.resizeListener);
+
+    if(options.sidebar) {
+        shell.overlayKeyListener = function(e) {
+            if(e.key == "Escape" && shell.sidebarOverlayOpen) {
+                shell.setSidebarOverlayOpen(false);
+                e.preventDefault();
+            }
+        };
+
+        document.addEventListener("keydown", shell.overlayKeyListener);
+    }
+
+    adlAppShells.push(shell);
+
+    renderAppShellChrome(shell);
+    shell.refreshScrollState();
+    shell.refreshSidebarScrollState();
+
+    return shell;
 }
 
 export function pickColor(options) {
@@ -680,6 +2717,160 @@ export function showChoice(message, choice1, choice2, callback1, callback2) {
     });
 }
 
+const ADL_DIALOG_FOCUSABLE = "a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex=\"-1\"])";
+
+function getADLDialogFocusableElements() {
+    if(!adlDialog) {
+        return [];
+    }
+
+    const elements = adlDialog.querySelectorAll(ADL_DIALOG_FOCUSABLE);
+    const focusable = [];
+
+    for(let i = 0; i < elements.length; i++) {
+        if(elements[i].getClientRects().length > 0) {
+            focusable.push(elements[i]);
+        }
+    }
+
+    return focusable;
+}
+
+function focusADLDialog() {
+    if(!adlDialogIsOpen || !adlDialog) {
+        return;
+    }
+
+    const focusable = getADLDialogFocusableElements();
+
+    if(focusable.length > 0) {
+        try {
+            focusable[0].focus();
+        } catch {
+            // ignore focus failures
+        }
+    } else {
+        adlDialog.tabIndex = -1;
+
+        try {
+            adlDialog.focus();
+        } catch {
+            // ignore focus failures
+        }
+    }
+}
+
+function setADLDialogBackgroundInert(enable) {
+    if(enable) {
+        adlDialogInertStates = [];
+
+        const children = document.body.children;
+
+        for(let i = 0; i < children.length; i++) {
+            const child = children[i];
+
+            if(child == adlDialogHost) {
+                continue;
+            }
+
+            if(child.classList && (child.classList.contains("adl-toast-holder") || child.classList.contains("adl-menu"))) {
+                continue;
+            }
+
+            if(child.tagName == "SCRIPT" || child.tagName == "STYLE" || child.tagName == "LINK") {
+                continue;
+            }
+
+            adlDialogInertStates.push({
+                element: child,
+                inert: child.inert
+            });
+
+            child.inert = true;
+        }
+    } else {
+        for(let i = 0; i < adlDialogInertStates.length; i++) {
+            adlDialogInertStates[i].element.inert = adlDialogInertStates[i].inert;
+        }
+
+        adlDialogInertStates = [];
+    }
+}
+
+function onADLDialogKeyDown(e) {
+    if(!adlDialogIsOpen || !adlDialog) {
+        return;
+    }
+
+    if(e.key == "Escape") {
+        const openMenus = document.querySelectorAll(".adl-menu");
+
+        if(openMenus.length > 0) {
+            closeAllPopupMenus();
+            e.preventDefault();
+            return;
+        }
+
+        e.preventDefault();
+        dismissDialogWindow();
+        return;
+    }
+
+    if(!adlDialog.isModalDialog || e.key != "Tab") {
+        return;
+    }
+
+    const focusable = getADLDialogFocusableElements();
+
+    if(focusable.length == 0) {
+        e.preventDefault();
+
+        try {
+            adlDialog.focus();
+        } catch {
+            // ignore focus failures
+        }
+
+        return;
+    }
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+
+    if(e.shiftKey && (active == first || !adlDialog.contains(active))) {
+        e.preventDefault();
+        last.focus();
+    } else if(!e.shiftKey && (active == last || !adlDialog.contains(active))) {
+        e.preventDefault();
+        first.focus();
+    }
+}
+
+function createADLDialogHost() {
+    adlDialogHost = createClassedElement("div", "adl-overlay-host");
+    adlDialogScrim = createClassedElement("div", "adl-overlay-scrim");
+    adlDialog = createClassedElement("div", "adl adl-dialog adlPadZone");
+
+    adlDialog.tabIndex = -1;
+    adlDialog.setAttribute("role", "dialog");
+
+    adlDialogHost.appendChild(adlDialogScrim);
+    adlDialogHost.appendChild(adlDialog);
+
+    adlDialogHost.onclick = function(e) {
+        if(!adlDialogIsOpen) {
+            return;
+        }
+
+        if(adlDialog.isModalDialog && adlDialogCanDismiss && (e.target == adlDialogHost || e.target == adlDialogScrim)) {
+            dismissDialogWindow();
+        }
+    };
+
+    document.body.appendChild(adlDialogHost);
+}
+
 export function showDialog(options) {
 
     if(currentADLDialog) {
@@ -709,13 +2900,8 @@ export function showDialog(options) {
         }
     }
 
-    if(!adlDialog && !options.holder) {
-        adlDialog = createClassedElement("dialog", "adl adl-dialog adlPadZone");
-        adlDialog.addEventListener("cancel", function(event) {
-            event.preventDefault();
-            dismissDialogWindow();
-        });
-        document.body.appendChild(adlDialog);
+    if(!adlDialogHost && !options.holder) {
+        createADLDialogHost();
     }
 
     let dialogTarget = adlDialog;
@@ -726,12 +2912,6 @@ export function showDialog(options) {
         dialogTarget.classList.add("adl");
     } else {
         adlDialog.className = "adl adl-dialog adlPadZone";
-
-        if(canDismiss) {
-            adlDialog.setAttribute("closedby", "any");
-        } else {
-            adlDialog.setAttribute("closedby", "none");
-        }
     }
     
 
@@ -931,15 +3111,60 @@ export function showDialog(options) {
     }
 
     if(dialogTarget == adlDialog) {
-        if(addedButtons > 0) {
-            adlDialog.showModal();
-            adlDialog.isModalDialog = true;
+        adlDialog.isModalDialog = addedButtons > 0;
+        adlDialogCanDismiss = canDismiss;
+        adlDialogIsOpen = true;
+
+        adlDialogHost.className = "adl-overlay-host";
+
+        if(adlDialog.isModalDialog) {
+            adlDialogHost.classList.add("adl-overlay-host-modal");
+        } else if(options.flyout) {
+            adlDialogHost.classList.add("adl-overlay-host-flyout");
         } else {
-            adlDialog.show();
-            adlDialog.isModalDialog = false;
+            adlDialogHost.classList.add("adl-overlay-host-floating");
         }
-        
+
+        adlDialog.setAttribute("role", "dialog");
+        adlDialog.setAttribute("aria-modal", adlDialog.isModalDialog ? "true" : "false");
+
+        if(options.title) {
+            const titleElement = adlDialog.querySelector(".adl-dialog-title");
+
+            if(titleElement) {
+                titleElement.id = "adl-dialog-title";
+                adlDialog.setAttribute("aria-labelledby", "adl-dialog-title");
+                adlDialog.removeAttribute("aria-label");
+            } else {
+                adlDialog.removeAttribute("aria-labelledby");
+                adlDialog.setAttribute("aria-label", options.title);
+            }
+        } else {
+            adlDialog.removeAttribute("aria-labelledby");
+            adlDialog.setAttribute("aria-label", "Dialog");
+        }
+
+        adlDialogHost.style.display = "flex";
+        document.body.classList.add("adl-dialog-open");
         currentADLDialog = options;
+
+        if(adlDialog.isModalDialog) {
+            adlDialogSavedFocus = document.activeElement;
+
+            closeAllPopupMenus();
+            setADLDialogBackgroundInert(true);
+
+            adlDialogSavedBodyOverflow = document.body.style.overflow;
+            document.body.style.overflow = "hidden";
+
+            setTimeout(function() {
+                focusADLDialog();
+            }, 0);
+        } else {
+            setADLDialogBackgroundInert(false);
+            adlDialogSavedBodyOverflow = null;
+            adlDialogSavedFocus = null;
+        }
     }
     
 }
@@ -992,16 +3217,52 @@ export function dismissDialogWindow(callback) {
 
     currentADLDialog = null;
 
-    if(callback) {
-        callback();
+    const wasOpen = adlDialogIsOpen;
+
+    if(adlDialogIsOpen) {
+        adlDialogIsOpen = false;
+
+        if(adlDialog.isModalDialog) {
+            setADLDialogBackgroundInert(false);
+
+            if(adlDialogSavedBodyOverflow !== null) {
+                document.body.style.overflow = adlDialogSavedBodyOverflow;
+                adlDialogSavedBodyOverflow = null;
+            }
+
+            if(adlDialogSavedFocus && adlDialogSavedFocus.focus) {
+                const focusTarget = adlDialogSavedFocus;
+
+                adlDialogSavedFocus = null;
+
+                try {
+                    focusTarget.focus();
+                } catch {
+                    // element may no longer be attached
+                }
+            }
+        }
+
+        if(adlDialogHost) {
+            adlDialogHost.style.display = "none";
+        }
+
+        document.body.classList.remove("adl-dialog-open");
+
+        if(adlDialog) {
+            adlDialog.innerHTML = "";
+            adlDialog.className = "adl adl-dialog adlPadZone";
+            adlDialog.isModalDialog = false;
+            adlDialog.removeAttribute("aria-modal");
+            adlDialog.removeAttribute("aria-labelledby");
+            adlDialog.removeAttribute("aria-label");
+        }
+
+        adlDialogCanDismiss = false;
     }
 
-    let wasOpen = false;
-
-    if(adlDialog) {
-        adlDialog.close();
-        adlDialog.innerHTML = "";
-        wasOpen = true;
+    if(callback) {
+        callback();
     }
 
     if(pendingDialogs.length > 0) {
@@ -1087,6 +3348,10 @@ function initADL() {
 
     window.addEventListener("pointerdown", onPointerDown, true);
 
+    if(document.addEventListener) {
+        document.addEventListener("keydown", onADLDialogKeyDown);
+    }
+
     document.body.classList.add("adl");
 
     adlIsInit = true;
@@ -1106,7 +3371,7 @@ function initADL() {
 
 function onPointerDown(e) {
 
-    if(adlDialog && !adlDialog.isModalDialog && adlDialog.open) {
+    if(adlDialog && !adlDialog.isModalDialog && adlDialogIsOpen) {
         if(!isElementInsideDialog(e.target)) {
             e.preventDefault();
             e.stopPropagation();
@@ -1259,18 +3524,7 @@ export function gamepadXYCheck(direction,compareElement,useParent) {
 }
 
 function isDialogShowing() {
-    if(adlDialog) {
-
-        const style = adlDialog.getComputedStyle();
-
-        if(style && style.display != "none") {
-            return true;
-        }
-
-        
-    }
-
-    return false;
+    return adlDialogIsOpen;
 }
 
 function getGamepadSelectableElements(useParent) {
@@ -2045,6 +4299,13 @@ export default {
     addIonicons,
     setTheme,
     addToolbar,
+    addAppShell,
+    addSidebar,
+    addTabs,
+    getPlatform,
+    isWcoActive,
+    getAdlStyle,
+    setPlatformOverride,
     pickColor,
     getADLVersion,
     getIoniconVersion,

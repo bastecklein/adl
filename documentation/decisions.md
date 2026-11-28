@@ -10,3 +10,291 @@ subsequent `contextmenu` event. Suppression on the canvas or render holder canno
 catch that event because the menu is attached directly to the document body.
 Handling it on the ADL menu fixes every standard menu entry point while retaining
 native browser behavior elsewhere, including editable custom popup content.
+
+## 2026-11-28 — Desktop Linux look applies to all Linux contexts
+
+**Decided:** When the detected platform is Linux, ADL uses a neutral desktop
+surface palette (window, headerbar, sidebar, view and popover colors) instead of
+deriving app chrome from the theme tint. This applies to browser tabs, installed
+PWAs and packaged Electron alike. ChromeOS and Android are excluded because
+their user agents also contain Linux. Apps can force the style off with
+`adl-style=default` or `setPlatformOverride({ style: "default" })`.
+
+**Why:** The tinted chrome reads as a web app on a normal Linux desktop, and the
+problem is the surfaces, not whether the page owns a window. Gating on
+`wacUtils2` would also mean an installed PWA gets a different look from the same
+app in a tab for no user-visible reason. The brand color remains available as an
+accent for controls, focus and selection. ChromeOS keeps the tinted look because
+the existing web chrome fits there.
+
+## 2026-11-28 — One toolbar on Linux; the app shell owns the decision
+
+**Decided:** Window Controls Overlay stays enabled. On Linux, apps render a single
+toolbar row even when WCO is active; on Windows and macOS, WCO continues to use
+the existing titlebar + toolbar split. `addAppShell` owns this layout decision,
+the sidebar toggle, the optional bottom bar and the optional ad-unit row. Apps
+pass toolbar/titlebar items and content slots; they do not check the platform or
+WCO themselves.
+
+**Why:** The non-WCO path already produced the single-toolbar layout, so Linux
+can reuse it without turning WCO off. Disabling WCO in the host would produce a
+native titlebar plus an app toolbar, which is the two-row problem again. A shell
+that owns the merge also gives every app the same chrome rules and makes tabs a
+slot rather than another per-app layout decision.
+
+**Resolved (2026-11-28):** The macOS part changed when a sidebar is present.
+macOS now uses a split headerbar with one content row for sidebar apps; the
+two-row rule above still applies to Windows and to macOS without a sidebar. See
+the split headerbar entry below.
+
+## 2026-11-28 — Replace the dialog element with a div overlay host
+
+**Decided:** Move modal dialogs, flyouts, popup menus and toasts onto one
+div-based overlay host with an explicit stacking scale. Keep the public
+`showDialog`, `showAlert`, `showChoice`, `showList` and `dismissDialogWindow`
+API unchanged. The host owns focus trapping and restoration, Escape/back
+handling, background inertness or an equivalent focus trap, scroll lock, and
+`role="dialog"` / `aria-modal`. Embedded dialogs using `options.holder` are
+already divs and remain embedded.
+
+**Why:** `<dialog>` was providing the top layer and focus trap for free, but its
+positioning, backdrop, focus behavior and newer attributes such as `closedby`
+vary across Electron versions and Android/iOS WebViews. ADL already implements
+most of the lifecycle itself (`showModal` vs `show`, a `cancel` listener and
+outside-pointer dismissal), so the element mostly adds behavior that cannot be
+controlled consistently. One host also fixes menu-over-dialog stacking, which is
+currently split between body-level menus and the dialog top layer.
+
+## 2026-11-28 — Linux header uses a scroll edge, not a permanent divider
+
+**Decided:** Do not draw a permanent border under the desktop Linux header.
+`addAppShell` watches `scrollElement` and adds `adl-app-scrolled` when it is not
+at the top; that state draws a soft shadow below the content side of the header.
+When a sidebar is present, the sidebar color and its vertical divider run up
+through the header instead of starting below it.
+
+**Why:** Native GNOME/Adwaita windows are flat at rest and gain a shadow only
+when content scrolls under the header, so the permanent line we first added read
+as a web-style separator. Painting the sidebar through the header matches Files
+and keeps the sidebar one continuous column; the shadow is limited to the
+content side so it does not cut across that column. Keeping the sidebar below the
+header on Windows is deliberate, since the Windows nav-pane pattern is different.
+
+## 2026-11-28 — Split headerbar on Linux and macOS
+
+**Decided:** When a sidebar is present, Linux and macOS use a true split
+headerbar: the sidebar occupies its own header cell and body column, while the
+content has its own header and body column. The two cells share the same top row,
+so the sidebar background and divider run to the top of the window. macOS uses a
+single content row in this mode, matching Files; Windows keeps one header with
+the sidebar below it. `sidebar.chromeStyle` (`auto`, `split`, `below`) overrides
+the default, and `sidebar.header` supplies optional sidebar-header items.
+
+**Why:** Both GNOME Files and macOS Files use a sidebar that extends to the top
+of the window with its own header area; a full-width header with a recolored left
+segment was only a visual approximation. A real two-cell layout also gives the
+macOS traffic lights the correct home over the sidebar, keeps the Linux sidebar
+toggle out of the content actions, and lets the scroll shadow apply only to the
+content header. Windows deliberately stays on the single-header pattern because
+its nav panes conventionally sit below the title/command bar.
+
+## 2026-11-28 — Titles follow WCO; macOS split uses transparent sidebar and solid content
+
+**Decided:** The shell only renders an app title while WCO is active. Without
+WCO the native titlebar or browser tab owns the title, so titlebar items are not
+merged into the action row. In macOS split chrome, the sidebar and sidebar header
+are transparent over the window backdrop, the content and content header use the
+solid `--standardBG`, and the title is left-aligned and bold after the leading
+controls. Linux toolbar and sidebar icons default to font-weight 600.
+
+**Why:** A PWA without WCO already gets a system titlebar, and a browser tab
+already has browser chrome; drawing a second app title duplicates it. macOS
+Files puts the title after the leading controls rather than centering it, and
+uses a translucent sidebar over a solid content surface. GNOME symbolic icons
+read heavier than the Fluent default, so Linux needs a slightly heavier default
+weight; `iconWeight` still wins when an app sets it explicitly.
+
+## 2026-11-28 — macOS traffic-light inset follows the left edge
+
+**Decided:** Reserve the macOS traffic-light inset on whichever header cell
+reaches the window's left edge. With the sidebar open that is the sidebar header;
+with the sidebar collapsed or absent it is the content header. Use
+`env(titlebar-area-x, var(--adl-traffic-light-inset))` so a real WCO window uses
+the actual control width, with 78px as the simulation/older-host fallback.
+
+**Why:** The traffic lights are fixed to the window, not to the sidebar. Keeping
+the inset only on the sidebar header put the sidebar toggle and title underneath
+the traffic lights as soon as the sidebar collapsed.
+
+## 2026-11-28 — Dense toolbars collapse into a More menu
+
+**Decided:** Fit the primary shell toolbar on render and resize. When it
+overflows, move trailing icon-only buttons that have a `title` into a `More`
+menu until the toolbar fits. Items with `pin: true` are never moved; items with a
+`label` stay visible. Set `toolbarOverflow: false` to disable fitting. Add an
+optional `secondaryToolbar` row for a second action bar; content-specific strips
+stay inside `content` and manage their own overflow.
+
+**Why:** Real EZ Office toolbars carry more actions than the demo. Clipping the
+trailing settings/account actions is worse than collapsing low-priority icon
+actions the way native command bars do. Limiting automatic movement to titled
+icon-only buttons avoids hiding labeled primary actions and keeps the menu
+entries understandable; `pin` gives apps an explicit escape hatch for actions
+that must remain visible. The secondary row is part of the chrome so it follows
+the same WCO/split rules, while editor-specific bars remain app content.
+
+## 2026-11-28 — No Windows scroll shade; solid macOS secondary toolbar
+
+**Decided:** The scroll-edge shadow is Linux/macOS only. Windows keeps a flat
+header on overscroll. In macOS split chrome, the secondary toolbar uses the
+solid `--standardBG` like the content header and content, with a hairline top
+border, instead of showing the translucent backdrop between two solid surfaces.
+
+**Why:** Windows applications generally do not shade the header when content
+scrolls under it, so the Adwaita-style shadow read as foreign there. On macOS,
+the top header and content are solid in split mode; leaving the secondary toolbar
+transparent produced an unintended colored/translucent band between them.
+
+## 2026-11-28 — Sidebar scroll edge and custom scrollbars
+
+**Decided:** On Linux/macOS split chrome, add a scroll-edge shadow under the
+sidebar header when the sidebar body is scrolled, tracked separately from the
+content via `adl-app-sidebar-scrolled`. Use `sidebar.scrollElement` when the app
+owns the scroller; otherwise capture scroll events from the sidebar holder.
+Also replace the browser default scrollbar on every platform with a thin
+transparent-track, rounded-thumb style, using `::-webkit-scrollbar` where
+available and `scrollbar-width`/`scrollbar-color` as the fallback.
+
+**Why:** The sidebar is a separate scroll region with its own header once split;
+tying its shadow to the content scroll state was wrong, and a scrolling sidebar
+with a completely flat header loses the affordance the content already has.
+Default scrollbars vary by platform and often look heavier or more dated than
+the rest of the ADL chrome; one themed scrollbar keeps the window consistent
+without changing application content. The colors are exposed as CSS variables so
+apps and themes can adjust them.
+
+## 2026-11-28 — Windows compact sidebar rail; app-owned sidebar rows
+
+**Decided:** Closing the sidebar uses `sidebar.collapseMode`:
+`"auto"` means a compact icon rail on Windows and a full hide on Linux/macOS;
+`"compact"` and `"hidden"` force either behavior. The rail is
+`sidebar.compactWidth` wide (default 64px), hides `.adl-sidebar-item-title`, and
+centers standard `.adl-sidebar-item` icons. The sidebar element owns its internal
+layout; a two-part sidebar (scrolling top plus pinned user/footer section) is a
+two-row grid inside that element, as Ape Market already does. No vertical spacer
+item is added.
+
+**Why:** Windows navigation panes commonly collapse to icon rails, while GNOME
+and macOS hide the sidebar. A spacer placed inside scrolling sidebar content
+cannot pin a footer; it only creates scrollable blank space. Hosting the app's
+two-row sidebar container gives the pinned section without adding a fragile
+spacer primitive, and the compact styling applies to both rows through the same
+standard sidebar item classes.
+
+## 2026-11-28 — Mobile sidebar becomes an overlay drawer
+
+**Decided:** Below `sidebar.overlayBreakpoint` (default 600px), the sidebar is a
+modal overlay drawer rather than a layout column. It is fixed to the left at
+`sidebar.overlayWidth` (default 320px, capped at 85vw), slides in over a scrim,
+and leaves the content at full width. It closes on a scrim tap, Escape, or a
+click on a non-expandable `.adl-sidebar-item`; expandable folder rows, carets and
+trailing actions do not close it. `setSidebarVisible(true/false)` opens and
+closes the drawer in this mode. Entering overlay closes it; leaving overlay
+restores the desktop collapse state. Set `overlayBreakpoint: 0` to disable it.
+
+**Why:** Squeezing content is not a common phone pattern. Android and
+cross-platform PWAs generally use a modal navigation drawer, while iOS tends to
+push a navigation stack; a drawer is the portable shell-level behavior. The
+compact icon rail is kept for Windows and wider layouts, not phone widths. The
+overlay is viewport-driven rather than platform-driven so narrow desktop windows
+and the browser showcase behave the same way. Bottom tab navigation remains an
+app-level or future shell-slot concern.
+
+## 2026-11-28 — Sidebar item renderer for trees, actions and context menus
+
+**Decided:** Add `adl.addSidebar()` to render sidebar items from objects:
+recursive `children` with expand/collapse, trailing `actions`, per-item
+`contextMenu`, optional `color` dot and `subtitle`, selection, headers and
+separators. ADL owns rendering and interaction; the app supplies the item data
+and receives `onSelect`/`onToggle` callbacks so it can persist state. `open` and
+`selected` are the app-facing state inputs; local open/selection state is kept
+by `id` when not explicitly supplied. Standard `.adl-sidebar-item` classes are
+used so the existing compact rail mode still applies.
+
+**Why:** EZ Notepad’s sidebar is a custom tree of folders, notes, a trailing
+backup button and per-note context menus. Reimplementing that in every app
+creates drift. A shared renderer gives the same interaction without moving file
+or document state into ADL: the app still decides what a note is, what opening
+does, and where folder-open state is persisted. Reusing the existing sidebar
+classes keeps compact mode, hover styling and the shell integration working.
+
+## 2026-11-28 — Dialog element removed; div overlay host is in use
+
+**Decided:** The `<dialog>` element has been replaced by a shared fixed overlay
+host with a scrim and a `.adl-dialog` panel. Modal dialogs trap and restore
+focus, inert the rest of the body, lock body scroll, close on Escape, and close
+on a scrim click when dismissible. Flyouts and no-button progress dialogs use
+the same host in non-modal mode: no scrim, no inert/focus trap, and outside
+pointer dismissal. Embedded `options.holder` dialogs remain embedded. Stacking is
+fixed: dialogs `1000`, menus `1100`, toasts `1200`. Public API is unchanged.
+
+**Why:** This completes the earlier decision to stop depending on UA `<dialog>`
+behavior. One host gives predictable positioning, backdrop, focus and stacking
+across Electron, Android WebView and iOS WKWebView; the explicit tiers also fix
+menu-over-dialog ordering. Keeping flyouts and progress dialogs non-modal
+preserves their existing outside-click dismissal without making every dialog a
+focus trap.
+
+## 2026-11-28 — Tabs API and shell-owned placement
+
+**Decided:** One `adl.addTabs()` widget for all tabbed apps; there is no
+separate document/browser variant. The app owns the tab list and active id and
+receives `onSelect`/`onClose`/`onNewTab` requests. Tabs support icons, dirty
+state, optional close controls, a new-tab button (on by default), roving
+keyboard focus, and horizontal overflow scrolling with the active tab scrolled
+into view. `addAppShell` accepts a `tabs` config and owns placement:
+`auto` uses the titlebar row on Windows and a content-only strip below the
+header on Linux/macOS; `placement` can force header or strip. In split chrome the
+strip is content-only and the sidebar continues alongside it; with no sidebar it
+spans the full width.
+
+**Why:** EZ Markdown, Typepad and Network Browser already have the same tab
+mechanics — an array of tab objects, an active id, click-to-switch and close —
+even though some tabs represent documents and others navigation sessions. A
+single widget avoids a second code path. Placement is the platform-specific
+part, so the shell should own it rather than every app reimplementing the
+decision. Keeping close and new-tab as requests preserves unsaved-change
+prompts and app-owned file/session state; ADL never removes a tab or opens a
+document on its own. Horizontal scrolling is the conventional overflow behavior
+for both document and browser tabs.
+
+## 2026-11-28 — Windows header tabs connect to a tinted app surface
+
+**Decided:** When shell tabs use header placement in the Windows titlebar row,
+the active tab and the surfaces below the titlebar — toolbar, secondary toolbar,
+content, sidebar, bottom bar and ad unit — use `--adl-tab-active-bg`. The
+titlebar row keeps the window tint, and the active tab is flush with the
+titlebar bottom so it reads as the top of the app surface. This is automatic,
+not an option. It applies only to the Windows titlebar-row layout: strip
+placement, non-Windows platforms and Windows without WCO (where the titlebar
+items fold into the toolbar) are unchanged. The overlay sidebar stays on its own
+drawer surface instead of the tint.
+
+**Why:** EZ Markdown, Typepad and Network Browser already use this
+selected-tab-to-body color connection, and it is a Windows chrome convention
+rather than a desktop-wide one. Reusing the existing tab token keeps the tab and
+body from drifting apart and lets a theme change both at once. Keeping the
+overlay drawer distinct preserves its contrast over the scrim.
+
+## 2026-11-28 — Non-WCO Windows header tabs use full corner rounding
+
+**Decided:** Windows header tabs that are not in a real titlebar row — the
+non-WCO case where titlebar items fold into the merged toolbar — use the full
+8px radius on all corners and keep the normal toolbar surface. They are not
+connected to the body. This supersedes the "unchanged" wording for non-WCO
+Windows in the entry above.
+
+**Why:** A top-only rounded tab reads as though it should join a surface below
+it. Without WCO there is no titled tab row to connect, so the honest shape is a
+pill on the toolbar. The connected treatment remains exclusive to the Windows
+titlebar-row layout.
