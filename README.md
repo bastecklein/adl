@@ -145,12 +145,14 @@ controls. The traffic-light inset lives on whichever header cell reaches the
 window's left edge: the sidebar header when the sidebar is open, and the content
 header when it is collapsed or absent.
 
-`titleAlign` controls the title inside merged chrome. `"auto"` left-aligns on
-Linux and centers on other platforms; `"start"` always left-aligns and
-`"center"` always centers. The macOS split header keeps its left-aligned title.
-Left alignment avoids the off-centre look caused by asymmetrical leading and
-trailing controls, PWA/window buttons and sidebar columns, and leaves room for
-long titles to truncate cleanly.
+`titleAlign` controls the title inside merged chrome. `"auto"` tries true
+window centering on Linux when there is no sidebar, the window is at least 640px
+wide, and the title fits between the leading and trailing controls with a 16px
+gap; otherwise it left-aligns. Other platforms keep centered titles. `"start"`
+always left-aligns and `"center"` keeps the in-column centre. The macOS split
+header keeps its left-aligned title. True window centering avoids the off-centre
+look from asymmetrical controls; the left fallback covers narrow windows,
+crowded toolbars and sidebar layouts.
 
 On Linux/macOS split chrome, the sidebar header gets its own scroll-edge shadow
 when the sidebar body scrolls. Pass `sidebar.scrollElement` when the app owns the

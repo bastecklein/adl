@@ -14,8 +14,10 @@
 - Windows header tabs connect the active tab to a tinted app surface using
   `--adl-tab-active-bg`, including the toolbar, content and sidebar. Without WCO
   the tabs stay in the merged toolbar and use full corner rounding.
-- Linux shell titles are left-aligned by default so they stay clear of PWA/window
-  controls and sidebar columns. `titleAlign: "start" | "center"` overrides it.
+- Linux `titleAlign: "auto"` now window-centers the title when the window is at
+  least 640px wide and the toolbar has room between its leading and trailing
+  controls; otherwise it falls back to left alignment. `"start"` and `"center"`
+  remain explicit overrides.
 
 ### Fixed
 
@@ -23,6 +25,9 @@
   sidebar, bottom bar and ad unit.
 - Linux-style PWAs keep `meta[name=theme-color]` in sync with the toolbar
   (`--adl-headerbar-bg`) in light and dark mode.
+- Compact shell sidebars hide direct `.adl-sidebar-item-title` and
+  `.adl-sidebar-item-subtitle` markup as well as wrapped content, so custom
+  sidebar items keep an icon-only rail.
 
 ## 3.3.1 - 2026-01-26
 

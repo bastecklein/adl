@@ -1325,6 +1325,8 @@ html[data-adl-platform="mac"] .adl-app-split.adl-app-sidebar-scrolled .adl-app-s
 }
 
 .adl-app-sidebar-compact .adl-app-sidebar .adl-sidebar-item-content,
+.adl-app-sidebar-compact .adl-app-sidebar .adl-sidebar-item-title,
+.adl-app-sidebar-compact .adl-app-sidebar .adl-sidebar-item-subtitle,
 .adl-app-sidebar-compact .adl-app-sidebar .adl-sidebar-caret,
 .adl-app-sidebar-compact .adl-app-sidebar .adl-sidebar-item-actions,
 .adl-app-sidebar-compact .adl-app-sidebar .adl-sidebar-children,
@@ -1516,6 +1518,19 @@ html:not(.adl-wco) .adl-app-split .adl-app-chrome {
 
 .adl-app-title-start .adl-toolbar-item-center .adl-toolbar-title {
     text-align: left;
+}
+
+.adl-app-title-window .adl-toolbar-item-center .adl-toolbar-title {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max-content;
+    max-width: min(40vw, 420px);
+    min-width: 0;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 2;
+    text-align: center;
 }
 
 .adl-toolbar-title {

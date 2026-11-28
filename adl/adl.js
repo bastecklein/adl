@@ -1898,6 +1898,7 @@ function renderAppShellChrome(shell) {
     shell.root.classList.toggle("adl-app-tabs-connected", connectedTabs);
 
     scheduleShellToolbarFit(shell);
+    scheduleShellTitleFit(shell);
 
     if(shell.tabsWidget && shell.tabsWidget.getActiveId && shell.tabsWidget.scrollTo) {
         const activeId = shell.tabsWidget.getActiveId();
@@ -2015,6 +2016,8 @@ function fitShellToolbar(shell) {
 
         render();
     }
+
+    scheduleShellTitleFit(shell);
 }
 
 function scheduleShellToolbarFit(shell) {
@@ -2029,6 +2032,90 @@ function scheduleShellToolbarFit(shell) {
     shell.fitTimeout = setTimeout(function() {
         shell.fitTimeout = null;
         fitShellToolbar(shell);
+    }, 0);
+}
+
+function fitShellTitle(shell) {
+    if(!shell || !shell.root || !shell.chrome) {
+        return;
+    }
+
+    shell.root.classList.remove("adl-app-title-window");
+
+    if(getPlatform() != "linux" || shell.sidebar || (shell.titleAlign && shell.titleAlign != "auto")) {
+        return;
+    }
+
+    if(shell.root.getBoundingClientRect().width < 640) {
+        return;
+    }
+
+    const title = shell.chrome.querySelector(".adl-toolbar-item-center .adl-toolbar-title");
+
+    if(!title || !shell.title || title.textContent.trim() != String(shell.title).trim()) {
+        return;
+    }
+
+    const titleItem = title.closest(".adl-toolbar-item");
+    const toolbar = title.closest(".adl-toolbar");
+
+    if(!titleItem || !toolbar) {
+        return;
+    }
+
+    const chromeRect = shell.chrome.getBoundingClientRect();
+
+    if(chromeRect.width < 640) {
+        return;
+    }
+
+    const itemStyle = getComputedStyle(titleItem);
+    const paddingLeft = parseFloat(itemStyle.paddingLeft) || 0;
+    const paddingRight = parseFloat(itemStyle.paddingRight) || 0;
+    const titleWidth = Math.min(title.scrollWidth + paddingLeft + paddingRight, Math.min(window.innerWidth * 0.4, 420));
+    const center = chromeRect.left + chromeRect.width / 2;
+    const titleLeft = center - titleWidth / 2;
+    const titleRight = center + titleWidth / 2;
+    const children = Array.prototype.slice.call(toolbar.children);
+    const titleIndex = children.indexOf(titleItem);
+
+    if(titleIndex < 0) {
+        return;
+    }
+
+    const toolbarRect = toolbar.getBoundingClientRect();
+    let leadingRight = toolbarRect.left;
+    let trailingLeft = toolbarRect.right;
+
+    for(let i = 0; i < titleIndex; i++) {
+        const rect = children[i].getBoundingClientRect();
+
+        if(rect.width > 0 || rect.height > 0) {
+            leadingRight = Math.max(leadingRight, rect.right);
+        }
+    }
+
+    for(let i = titleIndex + 1; i < children.length; i++) {
+        const rect = children[i].getBoundingClientRect();
+
+        if(rect.width > 0 || rect.height > 0) {
+            trailingLeft = Math.min(trailingLeft, rect.left);
+        }
+    }
+
+    const fits = titleLeft >= leadingRight + 16 && titleRight <= trailingLeft - 16;
+
+    shell.root.classList.toggle("adl-app-title-window", fits);
+}
+
+function scheduleShellTitleFit(shell) {
+    if(shell.titleFitTimeout) {
+        clearTimeout(shell.titleFitTimeout);
+    }
+
+    shell.titleFitTimeout = setTimeout(function() {
+        shell.titleFitTimeout = null;
+        fitShellTitle(shell);
     }, 0);
 }
 
@@ -2067,6 +2154,7 @@ export function addAppShell(options) {
         adUnitElement: null,
         title: options.title || "",
         titleAlign: options.titleAlign || "auto",
+        titleFitTimeout: null,
         icon: options.icon || null,
         center: options.center || null,
         toolbarItems: options.toolbar ? (options.toolbar.items || []) : [],
@@ -2391,6 +2479,10 @@ export function addAppShell(options) {
             clearTimeout(shell.fitTimeout);
         }
 
+        if(shell.titleFitTimeout) {
+            clearTimeout(shell.titleFitTimeout);
+        }
+
         if(shell.createdRoot && shell.root && shell.root.parentElement) {
             shell.root.parentElement.removeChild(shell.root);
         }
@@ -2413,6 +2505,8 @@ export function addAppShell(options) {
         } else {
             scheduleShellToolbarFit(shell);
         }
+
+        scheduleShellTitleFit(shell);
     };
 
     window.addEventListener("resize", shell.resizeListener);

@@ -331,3 +331,23 @@ off-window. Left alignment stays stable across browser, installed-PWA and
 sidebar states, avoids collisions with native controls, and gives long titles a
 clean truncation edge. The option preserves the centered look for apps that want
 it.
+
+**Resolved (2026-11-28):** Linux `"auto"` now tries true window centering when
+the title fits; left alignment is the fallback. See the next entry.
+
+## 2026-11-28 — Linux auto title tries true window centering
+
+**Decided:** On Linux, `titleAlign: "auto"` window-centers the title only when
+the shell has no sidebar, the window is at least 640px wide, and the natural
+title width fits between the leading and trailing controls with a 16px gap.
+Otherwise it falls back to left alignment. `"start"` and `"center"` remain
+explicit overrides. The title label is positioned absolutely within the chrome
+while its grid cell stays in the flow, so trailing controls keep their columns
+and do not get pulled into the centre.
+
+**Why:** The centered title looks native in a balanced Electron headerbar, but
+centering it in the leftover toolbar column looks off next to PWA/window
+controls. A fit test gives the centered look only when it is honest and leaves a
+stable left fallback for narrow windows, crowded toolbars and sidebar layouts.
+Keeping the title cell in the grid avoids auto-placement stretching the trailing
+buttons across the middle.
