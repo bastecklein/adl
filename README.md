@@ -87,6 +87,7 @@ toolbar, and applies the neutral desktop Linux surface palette when needed.
 const shell = adl.addAppShell({
     element: document.getElementById("wrapper"),
     title: "My App",
+    titleAlign: "auto", // auto, start, center
     icon: "images/icon-192.png",
     toolbar: { items: [...] },
     titlebar: { items: [...] },     // optional, split chrome only
@@ -143,6 +144,13 @@ backdrop, the content, header and secondary toolbar use the solid
 controls. The traffic-light inset lives on whichever header cell reaches the
 window's left edge: the sidebar header when the sidebar is open, and the content
 header when it is collapsed or absent.
+
+`titleAlign` controls the title inside merged chrome. `"auto"` left-aligns on
+Linux and centers on other platforms; `"start"` always left-aligns and
+`"center"` always centers. The macOS split header keeps its left-aligned title.
+Left alignment avoids the off-centre look caused by asymmetrical leading and
+trailing controls, PWA/window buttons and sidebar columns, and leaves room for
+long titles to truncate cleanly.
 
 On Linux/macOS split chrome, the sidebar header gets its own scroll-edge shadow
 when the sidebar body scrolls. Pass `sidebar.scrollElement` when the app owns the

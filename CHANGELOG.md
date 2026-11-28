@@ -14,6 +14,8 @@
 - Windows header tabs connect the active tab to a tinted app surface using
   `--adl-tab-active-bg`, including the toolbar, content and sidebar. Without WCO
   the tabs stay in the merged toolbar and use full corner rounding.
+- Linux shell titles are left-aligned by default so they stay clear of PWA/window
+  controls and sidebar columns. `titleAlign: "start" | "center"` overrides it.
 
 ### Fixed
 

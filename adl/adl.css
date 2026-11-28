@@ -1514,6 +1514,10 @@ html:not(.adl-wco) .adl-app-split .adl-app-chrome {
     text-align: center;
 }
 
+.adl-app-title-start .adl-toolbar-item-center .adl-toolbar-title {
+    text-align: left;
+}
+
 .adl-toolbar-title {
     min-width: 120px;
     white-space: nowrap;

@@ -1590,6 +1590,14 @@ function applyShellSidebarState(shell) {
     shell.root.classList.toggle("adl-app-sidebar-collapsed", hidden);
 }
 
+function getShellTitleAlign(shell) {
+    if(shell.titleAlign == "start" || shell.titleAlign == "center") {
+        return shell.titleAlign;
+    }
+
+    return getPlatform() == "linux" ? "start" : "center";
+}
+
 function getShellTabsPlacement(shell) {
     const config = shell.tabsConfig;
 
@@ -1705,6 +1713,11 @@ function renderAppShellChrome(shell) {
 
     applyShellSidebarState(shell);
     updateShellTabs(shell);
+
+    const titleAlign = getShellTitleAlign(shell);
+
+    shell.root.classList.toggle("adl-app-title-start", titleAlign == "start");
+    shell.root.classList.toggle("adl-app-title-center", titleAlign == "center");
 
     shell.sidebarOverlayActive = overlay;
     shell.root.classList.toggle("adl-app-sidebar-overlay", overlay);
@@ -2053,6 +2066,7 @@ export function addAppShell(options) {
         bottomBarElement: null,
         adUnitElement: null,
         title: options.title || "",
+        titleAlign: options.titleAlign || "auto",
         icon: options.icon || null,
         center: options.center || null,
         toolbarItems: options.toolbar ? (options.toolbar.items || []) : [],
@@ -2246,6 +2260,10 @@ export function addAppShell(options) {
 
         if("title" in chromeOptions) {
             shell.title = chromeOptions.title || "";
+        }
+
+        if("titleAlign" in chromeOptions) {
+            shell.titleAlign = chromeOptions.titleAlign || "auto";
         }
 
         if("icon" in chromeOptions) {

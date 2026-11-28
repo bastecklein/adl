@@ -316,3 +316,18 @@ The shell owns the frame, so apps should not each re-implement inset handling.
 Linux-style PWAs also paint their own controls around the web content and use
 the meta theme colour for that surround; a tint-coloured meta next to a white or
 dark headerbar produces the mismatched bands this decision avoids.
+
+## 2026-11-28 — Linux shell titles left-align by default
+
+**Decided:** In merged shell chrome, the title defaults to left alignment on
+Linux and stays centered on other platforms. `titleAlign` on `addAppShell` and
+`setChrome` accepts `"auto"`, `"start"` or `"center"`. The macOS split header
+keeps its left-aligned content-header title.
+
+**Why:** Centering the title in the remaining grid column is not the same as
+centering it in the window. Asymmetrical toolbar controls, PWA/window buttons
+and sidebar columns move that column's centre, so a centered title looks
+off-window. Left alignment stays stable across browser, installed-PWA and
+sidebar states, avoids collisions with native controls, and gives long titles a
+clean truncation edge. The option preserves the centered look for apps that want
+it.
