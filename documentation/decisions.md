@@ -352,6 +352,10 @@ stable left fallback for narrow windows, crowded toolbars and sidebar layouts.
 Keeping the title cell in the grid avoids auto-placement stretching the trailing
 buttons across the middle.
 
+**Resolved (2026-11-29):** The 640px/16px fit was too strict. Auto now uses a
+500px minimum, an 8px clearance and the actual title text width; see the
+2026-11-29 entry below.
+
 ## 2026-11-28 — macOS vibrancy is sidebar-only in the app shell
 
 **Decided:** In a transparent macOS window, the shell paints `--standardBG` over
@@ -366,3 +370,17 @@ normal macOS/browser windows keep their existing backdrop.
 the desktop behind the chrome when there is no sidebar. macOS apps use sidebar
 vibrancy only; the content and toolbar surfaces stay solid. This also avoids
 making the Electron host guess whether an individual web app has a sidebar.
+
+## 2026-11-29 — Linux title centering thresholds relaxed
+
+**Decided:** The Linux auto fit now uses a 500px minimum window width, an 8px
+clearance and the actual title text width measured with a DOM Range, instead of
+the previous 640px/16px fit against the padded, min-width title box. The 40vw /
+420px cap remains.
+
+**Why:** The first thresholds left-aligned the title too aggressively in normal
+desktop windows with ordinary toolbar icons. The title box measurement was also
+larger than the visible text because of its min-width and item padding. Measuring
+the text and allowing a smaller edge clearance keeps the centered look in the
+cases where it visually works, while still falling back to left when the title
+would collide with real controls.

@@ -15,9 +15,10 @@
   `--adl-tab-active-bg`, including the toolbar, content and sidebar. Without WCO
   the tabs stay in the merged toolbar and use full corner rounding.
 - Linux `titleAlign: "auto"` now window-centers the title when the window is at
-  least 640px wide and the toolbar has room between its leading and trailing
-  controls; otherwise it falls back to left alignment. `"start"` and `"center"`
-  remain explicit overrides.
+  least 500px wide and the toolbar has room between its leading and trailing
+  controls with an 8px gap; otherwise it falls back to left alignment. The fit
+  uses the actual title text width. `"start"` and `"center"` remain explicit
+  overrides.
 - macOS transparent windows reserve vibrancy for a visible split sidebar; the
   shell paints `--standardBG` when there is no split.
 

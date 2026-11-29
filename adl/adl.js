@@ -2051,7 +2051,10 @@ function fitShellTitle(shell) {
         return;
     }
 
-    if(shell.root.getBoundingClientRect().width < 640) {
+    const minWindowWidth = 500;
+    const clearance = 8;
+
+    if(shell.root.getBoundingClientRect().width < minWindowWidth) {
         return;
     }
 
@@ -2070,14 +2073,20 @@ function fitShellTitle(shell) {
 
     const chromeRect = shell.chrome.getBoundingClientRect();
 
-    if(chromeRect.width < 640) {
+    if(chromeRect.width < minWindowWidth) {
         return;
     }
 
-    const itemStyle = getComputedStyle(titleItem);
-    const paddingLeft = parseFloat(itemStyle.paddingLeft) || 0;
-    const paddingRight = parseFloat(itemStyle.paddingRight) || 0;
-    const titleWidth = Math.min(title.scrollWidth + paddingLeft + paddingRight, Math.min(window.innerWidth * 0.4, 420));
+    let textWidth = title.scrollWidth;
+
+    if(typeof document.createRange == "function") {
+        const range = document.createRange();
+
+        range.selectNodeContents(title);
+        textWidth = range.getBoundingClientRect().width || textWidth;
+    }
+
+    const titleWidth = Math.min(textWidth + 8, Math.min(window.innerWidth * 0.4, 420));
     const center = chromeRect.left + chromeRect.width / 2;
     const titleLeft = center - titleWidth / 2;
     const titleRight = center + titleWidth / 2;
@@ -2108,7 +2117,7 @@ function fitShellTitle(shell) {
         }
     }
 
-    const fits = titleLeft >= leadingRight + 16 && titleRight <= trailingLeft - 16;
+    const fits = titleLeft >= leadingRight + clearance && titleRight <= trailingLeft - clearance;
 
     shell.root.classList.toggle("adl-app-title-window", fits);
 }

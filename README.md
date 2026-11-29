@@ -151,8 +151,8 @@ drawer or a below-style sidebar — it paints `--standardBG` over the window so
 the whole app stays opaque.
 
 `titleAlign` controls the title inside merged chrome. `"auto"` tries true
-window centering on Linux when there is no sidebar, the window is at least 640px
-wide, and the title fits between the leading and trailing controls with a 16px
+window centering on Linux when there is no sidebar, the window is at least 500px
+wide, and the title fits between the leading and trailing controls with an 8px
 gap; otherwise it left-aligns. Other platforms keep centered titles. `"start"`
 always left-aligns and `"center"` keeps the in-column centre. The macOS split
 header keeps its left-aligned title. True window centering avoids the off-centre
