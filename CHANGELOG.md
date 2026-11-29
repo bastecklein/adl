@@ -21,6 +21,9 @@
   overrides.
 - macOS transparent windows reserve vibrancy for a visible split sidebar; the
   shell paints `--standardBG` when there is no split.
+- Linux auto titles now center in the content column when a split sidebar is
+  visible, and WCO toolbar padding uses the viewport width so browser/PWA window
+  controls are not covered.
 
 ### Fixed
 

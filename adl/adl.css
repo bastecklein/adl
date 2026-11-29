@@ -418,7 +418,7 @@ textarea.adl {
     padding-left: var(--sail);
     padding-right: var(--sair);
     padding-left: calc(var(--sail) + env(titlebar-area-x));
-    padding-right: calc(100% - (env(titlebar-area-x) + env(titlebar-area-width) + var(--sair)));
+    padding-right: calc(100vw - (env(titlebar-area-x) + env(titlebar-area-width) + var(--sair)));
 }
 
 .adl-main-app-toolbar .adl-toolbar-button {

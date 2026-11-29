@@ -2047,7 +2047,7 @@ function fitShellTitle(shell) {
 
     shell.root.classList.remove("adl-app-title-window");
 
-    if(getPlatform() != "linux" || shell.sidebar || (shell.titleAlign && shell.titleAlign != "auto")) {
+    if(getPlatform() != "linux" || (shell.titleAlign && shell.titleAlign != "auto")) {
         return;
     }
 

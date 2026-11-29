@@ -384,3 +384,18 @@ larger than the visible text because of its min-width and item padding. Measurin
 the text and allowing a smaller edge clearance keeps the centered look in the
 cases where it visually works, while still falling back to left when the title
 would collide with real controls.
+
+## 2026-11-29 — Split-sidebar title centering and WCO control reserve
+
+**Decided:** Linux auto title centering now also applies when a split sidebar is
+visible, using the content chrome/column as the centering frame instead of the
+window. The WCO toolbar padding-right uses `100vw` rather than the toolbar's own
+`100%`, so a content-column toolbar reserves the window-right browser/PWA
+control area. The title fit uses the inner toolbar's content edge as its
+trailing boundary.
+
+**Why:** A visible sidebar makes the content column the visual frame for the
+title; window-centering would detach it. In a content-column toolbar, `100%` is
+the column width, not the window width, so the WCO reserve collapsed and the
+right toolbar actions slid under the browser/PWA window controls. `100vw` keeps
+the reserve anchored to the actual window edge.
