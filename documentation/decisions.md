@@ -399,3 +399,20 @@ title; window-centering would detach it. In a content-column toolbar, `100%` is
 the column width, not the window width, so the WCO reserve collapsed and the
 right toolbar actions slid under the browser/PWA window controls. `100vw` keeps
 the reserve anchored to the actual window edge.
+
+## 2026-11-30 — Linux page surface: grouped vs view
+
+**Decided:** Add `surfaceStyle` to `addAppShell`/`setChrome`. `"grouped"` shares
+`--adl-window-bg` across the chrome, tab strip, content, bottom bar and ad unit;
+the sidebar stays `--adl-sidebar-bg`; cards, inputs and editor canvases keep the
+white view/card surface. `"view"` uses the white `--adl-view-bg` for the same
+frame. `"auto"` is grouped on Linux and view elsewhere. The Linux PWA meta theme
+colour follows the chosen chrome surface.
+
+**Why:** GNOME/libadwaita apps use both patterns: grouped pages (Moose, Settings,
+Software) where the window, toolbar and content share the off-white and white
+cards stand out, and full-bleed views (Files) where the content is white. The HIG
+treats these as different content patterns, not one mandated palette. Making the
+chrome and content share the surface avoids a white headerbar over an off-white
+page. The mode lets MIDIAmp, Typepad and the demo use grouped while file/media
+browsers keep view.

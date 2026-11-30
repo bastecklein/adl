@@ -1585,6 +1585,17 @@ html.adl-linux .adl-app-content {
     background-color: var(--adl-view-bg);
 }
 
+/* Grouped pages share the window surface across chrome and content */
+
+html.adl-linux .adl-app-shell.adl-app-surface-grouped .adl-app-chrome,
+html.adl-linux .adl-app-shell.adl-app-surface-grouped .adl-app-tab-strip,
+html.adl-linux .adl-app-shell.adl-app-surface-grouped .adl-app-secondary-toolbar,
+html.adl-linux .adl-app-shell.adl-app-surface-grouped .adl-app-content,
+html.adl-linux .adl-app-shell.adl-app-surface-grouped .adl-app-bottombar,
+html.adl-linux .adl-app-shell.adl-app-surface-grouped .adl-app-adunit {
+    background-color: var(--adl-window-bg);
+}
+
 html.adl-linux .adl-app-header,
 html.adl-linux .adl-app-toolbar .adl-toolbar,
 html.adl-linux .adl-app-titlebar .adl-toolbar {

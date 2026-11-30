@@ -361,7 +361,8 @@ function setupDynamicStyles() {
 
     if(backdrop && metaThemeColor) {
         if(linuxStyle) {
-            metaThemeColor.setAttribute("content", linuxHeaderbarBg);
+            const groupedShell = document.querySelector(".adl-app-shell.adl-app-surface-grouped");
+            metaThemeColor.setAttribute("content", groupedShell ? tintHex : linuxHeaderbarBg);
         } else if(window.matchMedia('(display-mode: tabbed)').matches) {
             const offset = -25;
             const nRGB = hexToOffset(tintHex, offset);
@@ -1603,6 +1604,14 @@ function getShellTitleAlign(shell) {
     return getPlatform() == "linux" ? "start" : "center";
 }
 
+function getShellSurfaceStyle(shell) {
+    if(shell.surfaceStyle == "grouped" || shell.surfaceStyle == "view") {
+        return shell.surfaceStyle;
+    }
+
+    return getPlatform() == "linux" ? "grouped" : "view";
+}
+
 function getShellTabsPlacement(shell) {
     const config = shell.tabsConfig;
 
@@ -1723,6 +1732,11 @@ function renderAppShellChrome(shell) {
 
     shell.root.classList.toggle("adl-app-title-start", titleAlign == "start");
     shell.root.classList.toggle("adl-app-title-center", titleAlign == "center");
+
+    const surfaceStyle = getShellSurfaceStyle(shell);
+
+    shell.root.classList.toggle("adl-app-surface-grouped", surfaceStyle == "grouped");
+    shell.root.classList.toggle("adl-app-surface-view", surfaceStyle == "view");
 
     shell.sidebarOverlayActive = overlay;
     shell.root.classList.toggle("adl-app-sidebar-overlay", overlay);
@@ -1904,6 +1918,7 @@ function renderAppShellChrome(shell) {
 
     scheduleShellToolbarFit(shell);
     scheduleShellTitleFit(shell);
+    syncShellSurfaceColor(shell);
 
     if(shell.tabsWidget && shell.tabsWidget.getActiveId && shell.tabsWidget.scrollTo) {
         const activeId = shell.tabsWidget.getActiveId();
@@ -2133,6 +2148,24 @@ function scheduleShellTitleFit(shell) {
     }, 0);
 }
 
+function syncShellSurfaceColor(shell) {
+    if(getPlatform() != "linux" || !shell || !shell.chrome) {
+        return;
+    }
+
+    const metaThemeColor = document.querySelector("meta[name=theme-color]");
+
+    if(!metaThemeColor) {
+        return;
+    }
+
+    const color = getComputedStyle(shell.chrome).backgroundColor;
+
+    if(color && color != "rgba(0, 0, 0, 0)") {
+        metaThemeColor.setAttribute("content", color);
+    }
+}
+
 function updateAppShells() {
     for(let i = 0; i < adlAppShells.length; i++) {
         renderAppShellChrome(adlAppShells[i]);
@@ -2169,6 +2202,7 @@ export function addAppShell(options) {
         title: options.title || "",
         titleAlign: options.titleAlign || "auto",
         titleFitTimeout: null,
+        surfaceStyle: options.surfaceStyle || "auto",
         icon: options.icon || null,
         center: options.center || null,
         toolbarItems: options.toolbar ? (options.toolbar.items || []) : [],
@@ -2366,6 +2400,10 @@ export function addAppShell(options) {
 
         if("titleAlign" in chromeOptions) {
             shell.titleAlign = chromeOptions.titleAlign || "auto";
+        }
+
+        if("surfaceStyle" in chromeOptions) {
+            shell.surfaceStyle = chromeOptions.surfaceStyle || "auto";
         }
 
         if("icon" in chromeOptions) {

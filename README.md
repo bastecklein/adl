@@ -88,6 +88,7 @@ const shell = adl.addAppShell({
     element: document.getElementById("wrapper"),
     title: "My App",
     titleAlign: "auto", // auto, start, center
+    surfaceStyle: "auto", // auto, grouped, view
     icon: "images/icon-192.png",
     toolbar: { items: [...] },
     titlebar: { items: [...] },     // optional, split chrome only
@@ -159,6 +160,13 @@ centered titles. `"start"` always left-aligns and `"center"` keeps the
 in-column centre. The macOS split header keeps its left-aligned title. True
 window centering avoids the off-centre look from asymmetrical controls; the left
 fallback covers narrow windows, crowded toolbars and sidebar layouts.
+
+`surfaceStyle` controls the Linux page surface. `"grouped"` makes the chrome,
+tab strip, content, bottom bar and ad unit share `--adl-window-bg`; the sidebar
+stays `--adl-sidebar-bg`; cards, inputs and editor canvases keep the white
+view/card surface. `"view"` uses the white `--adl-view-bg` for the same frame,
+matching a file grid or media view. `"auto"` is grouped on Linux and view
+elsewhere. The Linux PWA meta theme colour follows the chosen surface.
 
 On Linux/macOS split chrome, the sidebar header gets its own scroll-edge shadow
 when the sidebar body scrolls. Pass `sidebar.scrollElement` when the app owns the

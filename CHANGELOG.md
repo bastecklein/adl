@@ -8,6 +8,10 @@
   optional new-tab controls, roving keyboard focus and horizontal overflow.
 - `adl.addAppShell()` accepts a `tabs` config and places tabs in the header on
   Windows or in a content-only strip below the header on Linux/macOS.
+- `adl.addAppShell()` and `shell.setChrome()` accept
+  `surfaceStyle: "auto" | "grouped" | "view"`. Grouped shares the Linux window
+  surface across chrome, tabs, content and bottom rows; auto groups on Linux. The
+  Linux PWA meta theme colour follows the chosen surface.
 
 ### Changed
 
