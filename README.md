@@ -214,8 +214,9 @@ moves to the content page and adds a back button to the primary toolbar; the
 back button returns to the sidebar page unless `sidebar.onBack` or
 `shell.setBackHandler(fn)` overrides it. Use page mode for primary navigation
 and overlay mode for filter lists, pickers and secondary menus.
-`shell.isContentPage()` reports the current narrow state, and
-`shell.showSidebarPage()` returns to the root list.
+`shell.isContentPage()` reports whether the content page is showing, and
+`shell.isSidebarPage()` reports whether the narrow sidebar root page is
+showing. `shell.showSidebarPage()` returns to the root list.
 Set `overlayBreakpoint: 0` to disable both narrow layouts.
 
 `shell.handleBack()` unwinds shell navigation and returns `true` when it
@@ -239,7 +240,9 @@ function onAndroidBackPress() {
 
 Register it with `window.Android.setOnBackHandler("onAndroidBackPress")` and
 keep the same app-specific checks for wide sidebar state or unsaved work after
-`handleBack()` returns `false`.
+`handleBack()` returns `false`. When reopening a collapsed wide sidebar, skip
+that step while `shell.isSidebarPage()` is true so the page-mode root can exit
+instead of reopening itself.
 
 The sidebar element owns its internal layout. A two-part sidebar (a scrolling
 top section plus a pinned user/footer section, as in Ape Market) is a two-row

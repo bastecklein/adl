@@ -2628,6 +2628,10 @@ export function addAppShell(options) {
         return isPageSidebar(shell) && !!shell.narrowPageContent;
     };
 
+    shell.isSidebarPage = function() {
+        return isPageSidebar(shell) && !shell.narrowPageContent;
+    };
+
     shell.setBackHandler = function(handler) {
         shell.backHandler = typeof handler == "function" ? handler : null;
     };

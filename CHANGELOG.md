@@ -26,7 +26,8 @@
 - `sidebar.narrowStyle: "overlay" | "page"` chooses the narrow layout. Page mode
   makes the sidebar a root page and adds a back button to the content page, with
   `shell.showContentPage()`, `shell.showSidebarPage()` and
-  `shell.isContentPage()`. `shell.handleBack()` unwinds a page-mode content page
+  `shell.isContentPage()`. `shell.isSidebarPage()` reports the root page, and
+  `shell.handleBack()` unwinds a page-mode content page
   or an open overlay drawer and reports whether it handled the press.
 
 ### Changed

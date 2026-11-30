@@ -474,7 +474,8 @@ title and a second navigation title would compete with it.
 `window.Android.setOnBackHandler()` callback after `adl.notifyBackPress()`.
 `handleBack()` returns from a page-mode content page to the sidebar page, or
 closes an open overlay drawer, and returns `false` when the shell has nothing to
-unwind.
+unwind. `shell.isSidebarPage()` identifies the page-mode root so an app’s
+wide-sidebar reopen step does not consume the press there.
 
 **Why:** The Android host stores a single global function name, so ADL cannot
 register its own handler without overwriting the app’s handler or forcing every
