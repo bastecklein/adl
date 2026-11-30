@@ -416,3 +416,16 @@ treats these as different content patterns, not one mandated palette. Making the
 chrome and content share the surface avoids a white headerbar over an off-white
 page. The mode lets MIDIAmp, Typepad and the demo use grouped while file/media
 browsers keep view.
+
+## 2026-11-30 — Platform classes on html and body
+
+**Decided:** Mirror the detected platform as `adl-platform-<name>` on both
+`<html>` and `<body>`, plus friendly `adl-windows`, `adl-mac`, `adl-chromeos`,
+`adl-android`, `adl-ios` and `adl-web` classes and `data-adl-platform` on both.
+`adl-linux` remains the Linux *style* class and is also mirrored on `<body>`;
+apps that need the actual platform use `adl-platform-linux`.
+
+**Why:** Child apps can key styles and host-specific behaviour off a class
+without parsing the user agent or matching the data attribute. Keeping the
+platform class explicit also avoids confusing the Linux style (which can be
+forced on any platform) with the Linux platform itself.

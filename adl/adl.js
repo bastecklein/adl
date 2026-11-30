@@ -183,13 +183,37 @@ function updatePlatformClasses() {
     }
 
     const root = document.documentElement;
+    const body = document.body;
+    const platform = getPlatform();
     const simulatedWco = adlWcoOverride === true && !detectWco();
+    const linuxStyle = useLinuxStyle();
+    const targets = body ? [root, body] : [root];
+    const platforms = ["linux", "windows", "mac", "chromeos", "android", "ios", "web"];
 
-    root.classList.toggle("adl-linux", useLinuxStyle());
+    for(let i = 0; i < targets.length; i++) {
+        const target = targets[i];
+
+        target.classList.toggle("adl-linux", linuxStyle);
+
+        for(let p = 0; p < platforms.length; p++) {
+            const name = platforms[p];
+
+            target.classList.toggle("adl-platform-" + name, platform == name);
+
+            if(name != "linux") {
+                target.classList.toggle("adl-" + name, platform == name);
+            }
+        }
+    }
+
     root.classList.toggle("adl-wco", isWcoActive());
     root.classList.toggle("adl-wco-simulated", simulatedWco);
-    root.classList.toggle("adl-transparent-window", transparentWindow && !useLinuxStyle());
-    root.setAttribute("data-adl-platform", getPlatform());
+    root.classList.toggle("adl-transparent-window", transparentWindow && !linuxStyle);
+    root.setAttribute("data-adl-platform", platform);
+
+    if(body) {
+        body.setAttribute("data-adl-platform", platform);
+    }
 }
 
 export function setPlatformOverride(options) {

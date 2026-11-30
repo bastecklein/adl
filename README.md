@@ -238,6 +238,15 @@ accepts URL overrides so every variant can be viewed in a normal browser tab:
 The same overrides are available at runtime through
 `adl.setPlatformOverride({ platform, style, wco })`.
 
+ADL also mirrors the detected platform onto both `<html>` and `<body>` as
+`adl-platform-linux`, `adl-platform-windows`, `adl-platform-mac`,
+`adl-platform-chromeos`, `adl-platform-android`, `adl-platform-ios` and
+`adl-platform-web`, plus friendly `adl-windows`, `adl-mac`, `adl-chromeos`,
+`adl-android`, `adl-ios` and `adl-web` classes. `adl-linux` remains the Linux
+*style* class (also mirrored on `<body>`); use `adl-platform-linux` when you need
+the actual platform. The chosen platform is also on `data-adl-platform` on both
+elements.
+
 ## Sidebar items
 
 `adl.addSidebar()` renders a sidebar tree from item objects. It owns the

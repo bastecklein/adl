@@ -12,6 +12,10 @@
   `surfaceStyle: "auto" | "grouped" | "view"`. Grouped shares the Linux window
   surface across chrome, tabs, content and bottom rows; auto groups on Linux. The
   Linux PWA meta theme colour follows the chosen surface.
+- ADL mirrors the detected platform onto `<html>` and `<body>` as
+  `adl-platform-*` classes, plus friendly `adl-windows`, `adl-mac`,
+  `adl-chromeos`, `adl-android`, `adl-ios` and `adl-web` classes and
+  `data-adl-platform`.
 
 ### Changed
 
