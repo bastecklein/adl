@@ -149,12 +149,15 @@ the sidebar has its own split chrome. `sidebar.chromeStyle` can force `"split"`
 or `"below"`. `sidebar.header` adds a centered title, leading and trailing
 actions, raw items, or an element to the sidebar header. `title` is a string;
 `leading`, `trailing` and `items` are arrays of standard toolbar item objects
-(the same shape as `toolbar.items`), rendered in that order. When the layout has
-no sidebar header row — Windows’ below-sidebar layout, the overlay drawer, or a
-layout without split chrome — those header actions fall back to the start of the
-primary toolbar, after the sidebar toggle or page back button, so they are not
-lost. `header.title` stays with the sidebar
-header. Set `header.fallback: "none"` to keep the actions out of the toolbar.
+(the same shape as `toolbar.items`), rendered in that order. On macOS split
+chrome the sidebar header cell is left to the traffic lights and drag region:
+the configured title is omitted and its actions fall back to the primary
+toolbar. The same fallback applies when there is no sidebar header row —
+Windows’ below-sidebar layout, the overlay drawer, or a layout without split
+chrome. The actions appear at the start of the primary toolbar, after the
+sidebar toggle or page back button. `header.title` stays with the sidebar
+header where one is rendered. Set `header.fallback: "none"` to keep the actions
+out of the toolbar.
 
 The app title is only rendered while WCO is active (or simulated). Without WCO
 the native titlebar or browser tab supplies the title, so the shell renders

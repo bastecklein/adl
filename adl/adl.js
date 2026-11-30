@@ -1951,7 +1951,7 @@ function renderAppShellChrome(shell) {
         toolbarPrefix.push(buildSidebarBackItem(shell));
     }
 
-    const sidebarHeaderRendered = (split || page) && !!shell.sidebar.header;
+    const sidebarHeaderRendered = (page || (split && platform != "mac")) && !!shell.sidebar.header;
 
     if(sidebarHeaderRendered) {
         sidebarHeaderItems = sidebarHeaderItems.concat(buildSidebarHeaderItems(shell.sidebar.header));

@@ -17,9 +17,10 @@
   `adl-chromeos`, `adl-android`, `adl-ios` and `adl-web` classes and
   `data-adl-platform`.
 - App shell sidebar headers accept `title`, `leading` and `trailing`, producing a
-  centered title with optional actions on either side. When the sidebar header is
-  not rendered, its actions fall back to the start of the primary toolbar unless
-  `header.fallback` is `"none"`.
+  centered title with optional actions on either side. On macOS split chrome the
+  title is omitted and the actions fall back to the primary toolbar, leaving the
+  sidebar header cell to the traffic lights. The same toolbar fallback applies
+  when no sidebar header is rendered, unless `header.fallback` is `"none"`.
 - `sidebar.togglePlacement: "auto" | "toolbar" | "header"` places the sidebar
   toggle in the primary content toolbar or the sidebar header. Auto uses the
   toolbar on Linux and macOS.

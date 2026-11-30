@@ -483,3 +483,16 @@ app onto an ADL-owned global. Keeping app-specific work — unsaved changes,
 collapsed wide sidebars, quitting — in the app also avoids ADL guessing when
 the app is allowed to exit. The helper still removes the page-mode and drawer
 logic from every app.
+
+## 2026-11-30 — macOS split sidebar header is reserved for traffic lights
+
+**Decided:** On macOS wide split chrome, do not render `sidebar.header.title`
+and move its actions to the start of the primary toolbar, matching Windows’
+below-sidebar fallback. Keep the transparent sidebar header cell for the native
+traffic lights, window dragging and the scroll shadow.
+
+**Why:** In WCO mode the macOS traffic lights occupy the top-left of the sidebar
+header. A centered title and action buttons have too little room left, and
+forcing them into the remaining sliver looks crowded. The primary toolbar is
+already the command surface on macOS, so moving the sidebar actions there keeps
+them reachable and leaves the traffic-light area visually clear.
