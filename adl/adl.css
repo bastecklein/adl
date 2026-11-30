@@ -1397,6 +1397,67 @@ html.adl-linux .adl-app-sidebar-overlay .adl-app-sidebar {
     transform: translateX(0);
 }
 
+/* Narrow sidebar as its own page (narrowStyle: "page") */
+
+.adl-app-has-sidebar.adl-app-sidebar-page.adl-app-narrow-sidebar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+        "sidebarChrome"
+        "sidebar"
+        "bottom"
+        "adunit";
+}
+
+.adl-app-sidebar-page.adl-app-narrow-sidebar .adl-app-chrome,
+.adl-app-sidebar-page.adl-app-narrow-sidebar .adl-app-secondary-toolbar,
+.adl-app-sidebar-page.adl-app-narrow-sidebar .adl-app-tab-strip,
+.adl-app-sidebar-page.adl-app-narrow-sidebar .adl-app-content {
+    display: none;
+}
+
+.adl-app-sidebar-page.adl-app-narrow-sidebar .adl-app-sidebar-chrome {
+    display: none;
+    border-right: 0;
+}
+
+.adl-app-sidebar-page.adl-app-narrow-sidebar.adl-app-sidebar-page-header .adl-app-sidebar-chrome {
+    display: grid;
+}
+
+.adl-app-sidebar-page.adl-app-narrow-sidebar .adl-app-sidebar {
+    background-color: var(--adl-sidebar-bg);
+    border-right: 0;
+}
+
+.adl-app-sidebar-page.adl-app-narrow-sidebar:not(.adl-app-sidebar-page-header) .adl-app-sidebar {
+    padding-top: var(--sait);
+}
+
+.adl-app-has-sidebar.adl-app-sidebar-page.adl-app-narrow-content {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "contentChrome"
+        "secondaryToolbar"
+        "tabStrip"
+        "content"
+        "bottom"
+        "adunit";
+}
+
+.adl-app-sidebar-page.adl-app-narrow-content .adl-app-sidebar,
+.adl-app-sidebar-page.adl-app-narrow-content .adl-app-sidebar-chrome {
+    display: none;
+}
+
+.adl-app-sidebar-page.adl-app-narrow-content .adl-app-content {
+    padding-left: var(--sail);
+}
+
+.adl-app-sidebar-chrome .adl-toolbar .adl-toolbar-item-center .adl-toolbar-title {
+    text-align: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .adl-app-sidebar-scrim,
     .adl-app-sidebar-overlay .adl-app-sidebar {

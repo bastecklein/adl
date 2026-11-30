@@ -429,3 +429,25 @@ apps that need the actual platform use `adl-platform-linux`.
 without parsing the user agent or matching the data attribute. Keeping the
 platform class explicit also avoids confusing the Linux style (which can be
 forced on any platform) with the Linux platform itself.
+
+## 2026-11-30 — Sidebar is a navigation pane above the breakpoint and a page below it
+
+**Decided:** The shell renders the sidebar header as a navigation-pane header
+with an optional centered `title`, `leading` actions and `trailing` actions.
+`sidebar.togglePlacement` defaults to `"auto"`, which puts the toggle in the
+primary content toolbar on Linux and macOS and uses the sidebar header only when
+the sidebar has its own split chrome. Below `overlayBreakpoint`,
+`sidebar.narrowStyle` selects the narrow model: `"overlay"` keeps the existing
+drawer, while `"page"` shows the sidebar
+as a root page with its header and pushes the content page with a toolbar back
+button. `shell.showContentPage()` and `shell.showSidebarPage()` switch pages;
+`sidebar.onBack` or `shell.setBackHandler()` can override the back action.
+
+**Why:** The old single narrow model treated every sidebar as a drawer, which
+turns primary navigation into a hidden menu and loses the root-page/back pattern
+used by phones and GNOME apps. Sidebars are not all the same: primary navigation
+belongs on its own page, while filters, pickers and secondary menus are better
+as overlay drawers. Keeping both as an explicit app choice avoids guessing from
+app category or item count. Putting the desktop toggle in the content toolbar
+also matches the GNOME navigation-pane header and macOS Calendar arrangement,
+where the sidebar header is reserved for the title and its own actions.

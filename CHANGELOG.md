@@ -16,9 +16,21 @@
   `adl-platform-*` classes, plus friendly `adl-windows`, `adl-mac`,
   `adl-chromeos`, `adl-android`, `adl-ios` and `adl-web` classes and
   `data-adl-platform`.
+- App shell sidebar headers accept `title`, `leading` and `trailing`, producing a
+  centered title with optional actions on either side.
+- `sidebar.togglePlacement: "auto" | "toolbar" | "header"` places the sidebar
+  toggle in the primary content toolbar or the sidebar header. Auto uses the
+  toolbar on Linux and macOS.
+- `sidebar.narrowStyle: "overlay" | "page"` chooses the narrow layout. Page mode
+  makes the sidebar a root page and adds a back button to the content page, with
+  `shell.showContentPage()`, `shell.showSidebarPage()` and
+  `shell.isContentPage()`.
 
 ### Changed
 
+- On Linux and macOS, the split sidebar toggle now sits in the primary content
+  toolbar instead of the sidebar header. Set `togglePlacement: "header"` to keep
+  it in the sidebar header.
 - Windows header tabs connect the active tab to a tinted app surface using
   `--adl-tab-active-bg`, including the toolbar, content and sidebar. Without WCO
   the tabs stay in the merged toolbar and use full corner rounding.

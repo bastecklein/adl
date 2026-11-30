@@ -1550,6 +1550,46 @@ function mergeShellChromeItemsLeftTitle(toolbarItems, titlebarItems) {
     return result;
 }
 
+function buildSidebarHeaderItems(header) {
+    const items = [];
+
+    if(header.leading) {
+        for(let i = 0; i < header.leading.length; i++) {
+            items.push(header.leading[i]);
+        }
+    }
+
+    if(header.title) {
+        items.push({
+            type: "title",
+            label: header.title,
+            center: true
+        });
+    }
+
+    if(header.trailing) {
+        for(let i = 0; i < header.trailing.length; i++) {
+            items.push(header.trailing[i]);
+        }
+    }
+
+    if(header.items) {
+        for(let i = 0; i < header.items.length; i++) {
+            items.push(header.items[i]);
+        }
+    }
+
+    if(header.element) {
+        items.push({
+            type: "element",
+            element: header.element,
+            fill: true
+        });
+    }
+
+    return items;
+}
+
 function buildSidebarToggleItem(shell) {
     if(isOverlaySidebar(shell)) {
         const open = !!shell.sidebarOverlayOpen;
@@ -1579,7 +1619,13 @@ function buildSidebarToggleItem(shell) {
     };
 }
 
-function isOverlaySidebar(shell) {
+function getSidebarNarrowStyle(shell) {
+    const style = (shell.sidebar && shell.sidebar.narrowStyle) || "overlay";
+
+    return style == "page" ? "page" : "overlay";
+}
+
+function isNarrowSidebar(shell) {
     if(!shell.sidebar) {
         return false;
     }
@@ -1591,6 +1637,32 @@ function isOverlaySidebar(shell) {
     }
 
     return window.innerWidth < breakpoint;
+}
+
+function isOverlaySidebar(shell) {
+    return isNarrowSidebar(shell) && getSidebarNarrowStyle(shell) != "page";
+}
+
+function isPageSidebar(shell) {
+    return isNarrowSidebar(shell) && getSidebarNarrowStyle(shell) == "page";
+}
+
+function buildSidebarBackItem(shell) {
+    return {
+        type: "button",
+        icon: "ic_fluent_chevron_left_20_regular",
+        title: "Back",
+        pin: true,
+        func: function() {
+            const handler = shell.backHandler || (shell.sidebar && shell.sidebar.onBack);
+
+            if(typeof handler == "function") {
+                handler();
+            } else {
+                shell.showSidebarPage();
+            }
+        }
+    };
 }
 
 function getShellSidebarCollapseMode(shell) {
@@ -1608,7 +1680,7 @@ function applyShellSidebarState(shell) {
         return;
     }
 
-    if(isOverlaySidebar(shell)) {
+    if(isOverlaySidebar(shell) || isPageSidebar(shell)) {
         shell.root.classList.remove("adl-app-sidebar-compact", "adl-app-sidebar-collapsed");
         return;
     }
@@ -1748,6 +1820,9 @@ function renderAppShellChrome(shell) {
     const platform = getPlatform();
     const wco = isWcoActive();
     const overlay = isOverlaySidebar(shell);
+    const page = isPageSidebar(shell);
+    const pageContent = page && !!shell.narrowPageContent;
+    const pageSidebarPage = page && !pageContent;
 
     applyShellSidebarState(shell);
     updateShellTabs(shell);
@@ -1763,7 +1838,11 @@ function renderAppShellChrome(shell) {
     shell.root.classList.toggle("adl-app-surface-view", surfaceStyle == "view");
 
     shell.sidebarOverlayActive = overlay;
+    shell.sidebarPageActive = page;
     shell.root.classList.toggle("adl-app-sidebar-overlay", overlay);
+    shell.root.classList.toggle("adl-app-sidebar-page", page);
+    shell.root.classList.toggle("adl-app-narrow-sidebar", pageSidebarPage);
+    shell.root.classList.toggle("adl-app-narrow-content", pageContent);
 
     if(overlay) {
         shell.root.classList.toggle("adl-app-sidebar-overlay-open", !!shell.sidebarOverlayOpen);
@@ -1776,13 +1855,16 @@ function renderAppShellChrome(shell) {
         if(overlay) {
             shell.sidebarElement.inert = !shell.sidebarOverlayOpen;
             shell.sidebarElement.setAttribute("aria-hidden", shell.sidebarOverlayOpen ? "false" : "true");
+        } else if(pageContent) {
+            shell.sidebarElement.inert = true;
+            shell.sidebarElement.setAttribute("aria-hidden", "true");
         } else {
             shell.sidebarElement.inert = false;
             shell.sidebarElement.removeAttribute("aria-hidden");
         }
     }
 
-    const contentInert = overlay && shell.sidebarOverlayOpen;
+    const contentInert = (overlay && shell.sidebarOverlayOpen) || pageSidebarPage;
     const overlayTargets = [shell.chrome, shell.tabStripElement, shell.contentElement, shell.bottomBarElement, shell.adUnitElement];
 
     for(let i = 0; i < overlayTargets.length; i++) {
@@ -1791,11 +1873,15 @@ function renderAppShellChrome(shell) {
         }
     }
 
+    if(shell.sidebarChrome) {
+        shell.sidebarChrome.inert = pageContent;
+    }
+
     const hasSidebar = !!shell.sidebar;
     const chromeStyle = (shell.sidebar && shell.sidebar.chromeStyle) || "auto";
     let split = false;
 
-    if(hasSidebar && !overlay) {
+    if(hasSidebar && !overlay && !page) {
         if(chromeStyle == "split") {
             split = true;
         } else if(chromeStyle == "auto") {
@@ -1805,13 +1891,15 @@ function renderAppShellChrome(shell) {
 
     const merged = platform == "linux" || split || !wco;
     const compactSidebar = !shell.sidebarVisible && getShellSidebarCollapseMode(shell) == "compact";
-    const toggleInSidebar = !overlay && split && platform != "mac" && (shell.sidebarVisible || compactSidebar);
+    const togglePlacement = (shell.sidebar && shell.sidebar.togglePlacement) || "auto";
+    const toolbarToggle = togglePlacement == "toolbar" || (togglePlacement == "auto" && (platform == "linux" || platform == "mac"));
+    const toggleInSidebar = !overlay && !page && split && !toolbarToggle && (shell.sidebarVisible || compactSidebar);
     const titlebarItems = shell.titlebarItems || buildAutoTitlebarItems(shell);
     const effectiveTitlebarItems = wco ? titlebarItems : [];
     let toolbarItems = shell.toolbarItems || [];
     let sidebarHeaderItems = [];
 
-    if(hasSidebar && shell.sidebar.collapsible && shell.showSidebarToggle) {
+    if(hasSidebar && shell.sidebar.collapsible && shell.showSidebarToggle && !page) {
         if(toggleInSidebar) {
             sidebarHeaderItems.push(buildSidebarToggleItem(shell));
         } else {
@@ -1819,32 +1907,27 @@ function renderAppShellChrome(shell) {
         }
     }
 
-    if(split && shell.sidebar.header) {
-        if(shell.sidebar.header.items) {
-            sidebarHeaderItems = sidebarHeaderItems.concat(shell.sidebar.header.items);
-        }
+    if(pageContent) {
+        toolbarItems = [buildSidebarBackItem(shell)].concat(toolbarItems);
+    }
 
-        if(shell.sidebar.header.element) {
-            sidebarHeaderItems.push({
-                type: "element",
-                element: shell.sidebar.header.element,
-                fill: true
-            });
-        }
+    if((split || page) && shell.sidebar.header) {
+        sidebarHeaderItems = sidebarHeaderItems.concat(buildSidebarHeaderItems(shell.sidebar.header));
     }
 
     shell.root.classList.toggle("adl-app-split", split);
     shell.root.classList.toggle("adl-app-split-wco", split && wco);
+    shell.root.classList.toggle("adl-app-sidebar-page-header", page && sidebarHeaderItems.length > 0);
 
     shell.sidebarChrome.innerHTML = "";
 
-    if(wco && split) {
+    if(wco && (split || page)) {
         shell.sidebarChrome.classList.add("adl-window-drag");
     } else {
         shell.sidebarChrome.classList.remove("adl-window-drag");
     }
 
-    if(split && sidebarHeaderItems.length > 0) {
+    if((split || page) && sidebarHeaderItems.length > 0) {
         addToolbar({
             element: shell.sidebarChrome,
             items: sidebarHeaderItems
@@ -2238,6 +2321,9 @@ export function addAppShell(options) {
         sidebarOverlayWidth: (options.sidebar && options.sidebar.overlayWidth) ? options.sidebar.overlayWidth : 320,
         sidebarOverlayOpen: false,
         sidebarOverlayActive: false,
+        sidebarPageActive: false,
+        narrowPageContent: false,
+        backHandler: null,
         sidebarCollapseMode: (options.sidebar && options.sidebar.collapseMode) ? options.sidebar.collapseMode : "auto",
         sidebarCompactWidth: (options.sidebar && options.sidebar.compactWidth) ? options.sidebar.compactWidth : 64,
         tabsConfig: options.tabs || null,
@@ -2474,9 +2560,45 @@ export function addAppShell(options) {
         renderAppShellChrome(shell);
     };
 
+    shell.showContentPage = function() {
+        if(!isPageSidebar(shell) || shell.narrowPageContent) {
+            return;
+        }
+
+        shell.narrowPageContent = true;
+        renderAppShellChrome(shell);
+    };
+
+    shell.showSidebarPage = function() {
+        if(!isPageSidebar(shell) || !shell.narrowPageContent) {
+            return;
+        }
+
+        shell.narrowPageContent = false;
+        renderAppShellChrome(shell);
+    };
+
+    shell.isContentPage = function() {
+        return isPageSidebar(shell) && !!shell.narrowPageContent;
+    };
+
+    shell.setBackHandler = function(handler) {
+        shell.backHandler = typeof handler == "function" ? handler : null;
+    };
+
     shell.setSidebarVisible = function(visible) {
         if(isOverlaySidebar(shell)) {
             shell.setSidebarOverlayOpen(!!visible);
+            return;
+        }
+
+        if(isPageSidebar(shell)) {
+            if(visible) {
+                shell.showSidebarPage();
+            } else {
+                shell.showContentPage();
+            }
+
             return;
         }
 
@@ -2490,6 +2612,16 @@ export function addAppShell(options) {
     shell.toggleSidebar = function() {
         if(isOverlaySidebar(shell)) {
             shell.setSidebarOverlayOpen(!shell.sidebarOverlayOpen);
+            return;
+        }
+
+        if(isPageSidebar(shell)) {
+            if(shell.narrowPageContent) {
+                shell.showSidebarPage();
+            } else {
+                shell.showContentPage();
+            }
+
             return;
         }
 
@@ -2574,9 +2706,15 @@ export function addAppShell(options) {
 
     shell.resizeListener = function() {
         const overlay = isOverlaySidebar(shell);
+        const page = isPageSidebar(shell);
 
-        if(overlay != shell.sidebarOverlayActive) {
+        if(overlay != shell.sidebarOverlayActive || page != shell.sidebarPageActive) {
             shell.sidebarOverlayOpen = false;
+
+            if(page && !shell.sidebarPageActive) {
+                shell.narrowPageContent = false;
+            }
+
             renderAppShellChrome(shell);
         } else {
             scheduleShellToolbarFit(shell);

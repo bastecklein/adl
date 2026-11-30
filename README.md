@@ -107,9 +107,15 @@ const shell = adl.addAppShell({
         collapsible: true,
         collapseMode: "auto",       // auto, compact, hidden
         chromeStyle: "auto",        // auto, split, below
+        togglePlacement: "auto",    // auto, toolbar, header
+        narrowStyle: "overlay",     // overlay drawer, or page
+        onBack: null,               // optional page-mode back override
         scrollElement: null,        // optional; defaults to the sidebar holder
         header: {                   // optional sidebar header content
-            items: [...]
+            title: "Navigation",    // centered title string
+            leading: [...],         // toolbar item objects, left side
+            trailing: [...],        // toolbar item objects, right side
+            items: [...]            // raw toolbar items appended in order
         }
     },
     content: document.getElementById("mainArea"),
@@ -121,6 +127,8 @@ const shell = adl.addAppShell({
 
 shell.setChrome({ title, toolbar: { items }, titlebar: { items } });
 shell.setSidebarVisible(false);
+shell.showContentPage();    // narrow page mode only
+shell.showSidebarPage();
 ```
 
 `scrollElement` is the element the shell watches for scrolling. When it is not at
@@ -130,12 +138,17 @@ omitted, `content` is watched.
 
 When a sidebar is present, Linux and macOS use a split headerbar: the sidebar
 gets its own header cell and the content keeps its own header, so the sidebar
-reads as one continuous column up to the top of the window. On Linux the sidebar
-header holds the sidebar toggle; on macOS the native traffic lights sit over it.
-Windows keeps one header with the sidebar below it, its usual nav-pane pattern.
-`sidebar.chromeStyle` can force `"split"` or `"below"`; the default `"auto"`
-follows the platform. `sidebar.header` adds optional items or an element to the
-sidebar header.
+reads as one continuous column up to the top of the window. On Linux and macOS
+the sidebar toggle lives in the primary content toolbar, matching the desktop
+navigation-pane pattern; on macOS the native traffic lights sit over the sidebar
+header. Windows keeps one header with the sidebar below it, its usual nav-pane
+pattern. `sidebar.togglePlacement` forces `"toolbar"` or `"header"`; the default
+`"auto"` uses the toolbar on Linux and macOS and the sidebar header only when
+the sidebar has its own split chrome. `sidebar.chromeStyle` can force `"split"`
+or `"below"`. `sidebar.header` adds a centered title, leading and trailing
+actions, raw items, or an element to the sidebar header. `title` is a string;
+`leading`, `trailing` and `items` are arrays of standard toolbar item objects
+(the same shape as `toolbar.items`), rendered in that order.
 
 The app title is only rendered while WCO is active (or simulated). Without WCO
 the native titlebar or browser tab supplies the title, so the shell renders
@@ -180,14 +193,24 @@ full hide. The rail width is `sidebar.compactWidth` (default 64px). Compact mode
 hides `.adl-sidebar-item-title` and centers the standard `.adl-sidebar-item`
 icons.
 
-Below `sidebar.overlayBreakpoint` (default 600px), the sidebar becomes a modal
-overlay drawer instead of a column: fixed width `sidebar.overlayWidth` (capped
-at 85vw), a scrim behind it, and a slide-in transition. Content stays full width.
+Below `sidebar.overlayBreakpoint` (default 600px), `sidebar.narrowStyle`
+controls the narrow layout. `"overlay"` (the default) turns the sidebar into a
+modal drawer instead of a column: fixed width `sidebar.overlayWidth` (capped at
+85vw), a scrim behind it, and a slide-in transition. Content stays full width.
 The drawer closes on a scrim tap, Escape, or a click on a non-expandable
 `.adl-sidebar-item`. Expandable folder rows, carets and trailing actions don’t
 close it. In this mode `setSidebarVisible(true/false)` opens and closes the
 drawer.
-Set `overlayBreakpoint: 0` to disable the overlay behavior.
+
+`"page"` turns the sidebar into its own root page with its `header` at the top.
+The shell calls `showContentPage()` from the app’s navigation callback, which
+moves to the content page and adds a back button to the primary toolbar; the
+back button returns to the sidebar page unless `sidebar.onBack` or
+`shell.setBackHandler(fn)` overrides it. Use page mode for primary navigation
+and overlay mode for filter lists, pickers and secondary menus.
+`shell.isContentPage()` reports the current narrow state, and
+`shell.showSidebarPage()` returns to the root list.
+Set `overlayBreakpoint: 0` to disable both narrow layouts.
 
 The sidebar element owns its internal layout. A two-part sidebar (a scrolling
 top section plus a pinned user/footer section, as in Ape Market) is a two-row
@@ -313,6 +336,10 @@ Item fields:
   items without an explicit `open`. `onToggle` lets the app persist it.
 - Compact shell sidebar mode hides labels, subtitles, carets, actions and
   children, leaving the icon rail.
+
+With `sidebar.narrowStyle: "page"`, call `shell.showContentPage()` from the
+item’s `func` or the shell’s `onSelect` after updating the content and title.
+The shell adds the back button; `shell.showSidebarPage()` returns to the list.
 
 ## Tabs
 
