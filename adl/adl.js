@@ -1590,6 +1590,46 @@ function buildSidebarHeaderItems(header) {
     return items;
 }
 
+function buildSidebarFallbackItems(header) {
+    if(!header || header.fallback == "none" || header.fallback === false) {
+        return [];
+    }
+
+    const items = [];
+    const groups = [header.leading, header.trailing, header.items];
+
+    for(let g = 0; g < groups.length; g++) {
+        const group = groups[g];
+
+        if(!group) {
+            continue;
+        }
+
+        for(let i = 0; i < group.length; i++) {
+            const item = group[i];
+
+            if(!item || item.type == "title" || item.type == "spacer" || item.fill) {
+                continue;
+            }
+
+            if((item.type == "separator" || item.type == "seperator") && items.length == 0) {
+                continue;
+            }
+
+            items.push(item);
+        }
+    }
+
+    if(header.element) {
+        items.push({
+            type: "element",
+            element: header.element
+        });
+    }
+
+    return items;
+}
+
 function buildSidebarToggleItem(shell) {
     if(isOverlaySidebar(shell)) {
         const open = !!shell.sidebarOverlayOpen;
@@ -1896,24 +1936,30 @@ function renderAppShellChrome(shell) {
     const toggleInSidebar = !overlay && !page && split && !toolbarToggle && (shell.sidebarVisible || compactSidebar);
     const titlebarItems = shell.titlebarItems || buildAutoTitlebarItems(shell);
     const effectiveTitlebarItems = wco ? titlebarItems : [];
-    let toolbarItems = shell.toolbarItems || [];
     let sidebarHeaderItems = [];
+    let toolbarPrefix = [];
 
     if(hasSidebar && shell.sidebar.collapsible && shell.showSidebarToggle && !page) {
         if(toggleInSidebar) {
             sidebarHeaderItems.push(buildSidebarToggleItem(shell));
         } else {
-            toolbarItems = [buildSidebarToggleItem(shell)].concat(toolbarItems);
+            toolbarPrefix.push(buildSidebarToggleItem(shell));
         }
     }
 
     if(pageContent) {
-        toolbarItems = [buildSidebarBackItem(shell)].concat(toolbarItems);
+        toolbarPrefix.push(buildSidebarBackItem(shell));
     }
 
-    if((split || page) && shell.sidebar.header) {
+    const sidebarHeaderRendered = (split || page) && !!shell.sidebar.header;
+
+    if(sidebarHeaderRendered) {
         sidebarHeaderItems = sidebarHeaderItems.concat(buildSidebarHeaderItems(shell.sidebar.header));
+    } else if(hasSidebar && shell.sidebar.header) {
+        toolbarPrefix = toolbarPrefix.concat(buildSidebarFallbackItems(shell.sidebar.header));
     }
+
+    let toolbarItems = toolbarPrefix.concat(shell.toolbarItems || []);
 
     shell.root.classList.toggle("adl-app-split", split);
     shell.root.classList.toggle("adl-app-split-wco", split && wco);
@@ -2584,6 +2630,20 @@ export function addAppShell(options) {
 
     shell.setBackHandler = function(handler) {
         shell.backHandler = typeof handler == "function" ? handler : null;
+    };
+
+    shell.handleBack = function() {
+        if(isPageSidebar(shell) && shell.narrowPageContent) {
+            shell.showSidebarPage();
+            return true;
+        }
+
+        if(isOverlaySidebar(shell) && shell.sidebarOverlayOpen) {
+            shell.setSidebarOverlayOpen(false);
+            return true;
+        }
+
+        return false;
     };
 
     shell.setSidebarVisible = function(visible) {

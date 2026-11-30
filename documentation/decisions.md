@@ -451,3 +451,34 @@ as overlay drawers. Keeping both as an explicit app choice avoids guessing from
 app category or item count. Putting the desktop toggle in the content toolbar
 also matches the GNOME navigation-pane header and macOS Calendar arrangement,
 where the sidebar header is reserved for the title and its own actions.
+
+## 2026-11-30 — Sidebar header actions fall back to the toolbar
+
+**Decided:** When a sidebar header cannot be rendered — Windows’ below-sidebar
+layout, overlay drawers and any non-split layout — merge its `leading`,
+`trailing` and `items` actions into the start of the primary toolbar, after the
+sidebar toggle and page back button. The header title is not merged. Apps can
+opt out with `sidebar.header.fallback: "none"`.
+
+**Why:** Sidebar header actions are app options, not decoration. Without a
+fallback every app would need per-platform checks to avoid losing search, add or
+menu actions on Windows and in overlay mode. Putting them at the start of the
+primary toolbar keeps them discoverable and lets the same header config drive
+all layouts. The title stays out because the primary toolbar already has the app
+title and a second navigation title would compete with it.
+
+## 2026-11-30 — Apps own the Android back callback; the shell unwinds its own state
+
+**Decided:** Do not register a global Android back handler from ADL. Expose
+`shell.handleBack()` and let the app call it from its own
+`window.Android.setOnBackHandler()` callback after `adl.notifyBackPress()`.
+`handleBack()` returns from a page-mode content page to the sidebar page, or
+closes an open overlay drawer, and returns `false` when the shell has nothing to
+unwind.
+
+**Why:** The Android host stores a single global function name, so ADL cannot
+register its own handler without overwriting the app’s handler or forcing every
+app onto an ADL-owned global. Keeping app-specific work — unsaved changes,
+collapsed wide sidebars, quitting — in the app also avoids ADL guessing when
+the app is allowed to exit. The helper still removes the page-mode and drawer
+logic from every app.

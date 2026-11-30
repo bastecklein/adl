@@ -17,14 +17,17 @@
   `adl-chromeos`, `adl-android`, `adl-ios` and `adl-web` classes and
   `data-adl-platform`.
 - App shell sidebar headers accept `title`, `leading` and `trailing`, producing a
-  centered title with optional actions on either side.
+  centered title with optional actions on either side. When the sidebar header is
+  not rendered, its actions fall back to the start of the primary toolbar unless
+  `header.fallback` is `"none"`.
 - `sidebar.togglePlacement: "auto" | "toolbar" | "header"` places the sidebar
   toggle in the primary content toolbar or the sidebar header. Auto uses the
   toolbar on Linux and macOS.
 - `sidebar.narrowStyle: "overlay" | "page"` chooses the narrow layout. Page mode
   makes the sidebar a root page and adds a back button to the content page, with
   `shell.showContentPage()`, `shell.showSidebarPage()` and
-  `shell.isContentPage()`.
+  `shell.isContentPage()`. `shell.handleBack()` unwinds a page-mode content page
+  or an open overlay drawer and reports whether it handled the press.
 
 ### Changed
 

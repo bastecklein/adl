@@ -115,7 +115,8 @@ const shell = adl.addAppShell({
             title: "Navigation",    // centered title string
             leading: [...],         // toolbar item objects, left side
             trailing: [...],        // toolbar item objects, right side
-            items: [...]            // raw toolbar items appended in order
+            items: [...],           // raw toolbar items appended in order
+            fallback: "toolbar"     // toolbar, or none
         }
     },
     content: document.getElementById("mainArea"),
@@ -148,7 +149,12 @@ the sidebar has its own split chrome. `sidebar.chromeStyle` can force `"split"`
 or `"below"`. `sidebar.header` adds a centered title, leading and trailing
 actions, raw items, or an element to the sidebar header. `title` is a string;
 `leading`, `trailing` and `items` are arrays of standard toolbar item objects
-(the same shape as `toolbar.items`), rendered in that order.
+(the same shape as `toolbar.items`), rendered in that order. When the layout has
+no sidebar header row — Windows’ below-sidebar layout, the overlay drawer, or a
+layout without split chrome — those header actions fall back to the start of the
+primary toolbar, after the sidebar toggle or page back button, so they are not
+lost. `header.title` stays with the sidebar
+header. Set `header.fallback: "none"` to keep the actions out of the toolbar.
 
 The app title is only rendered while WCO is active (or simulated). Without WCO
 the native titlebar or browser tab supplies the title, so the shell renders
@@ -211,6 +217,29 @@ and overlay mode for filter lists, pickers and secondary menus.
 `shell.isContentPage()` reports the current narrow state, and
 `shell.showSidebarPage()` returns to the root list.
 Set `overlayBreakpoint: 0` to disable both narrow layouts.
+
+`shell.handleBack()` unwinds shell navigation and returns `true` when it
+handled the press: it returns from a page-mode content page to the sidebar
+page, or closes an open overlay drawer. It returns `false` otherwise. ADL does
+not register the Android host handler itself; apps own that callback:
+
+```javascript
+function onAndroidBackPress() {
+    if(adl.notifyBackPress()) {
+        return; // ADL dialog or popup menu
+    }
+
+    if(shell && shell.handleBack()) {
+        return; // page content or open overlay drawer
+    }
+
+    aal.quitApplication();
+}
+```
+
+Register it with `window.Android.setOnBackHandler("onAndroidBackPress")` and
+keep the same app-specific checks for wide sidebar state or unsaved work after
+`handleBack()` returns `false`.
 
 The sidebar element owns its internal layout. A two-part sidebar (a scrolling
 top section plus a pinned user/footer section, as in Ape Market) is a two-row
