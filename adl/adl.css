@@ -707,15 +707,12 @@ textarea.adl {
 
 .adl-sidebar {
     overflow: auto;
-    padding-right: 12px;
-    padding-left: var(--sail);
-    background: var(--transBG);
-    margin: 0px 12px 12px 12px;
-    padding: 12px;
-    border-radius: var(--commonRadius);
-    border: 1px solid var(--borderColor);
-    /*box-shadow: var(--commonShadow);*/
-    backdrop-filter: var(--commonBackdrop);
+    margin: 0px;
+    padding: 8px;
+    padding-left: calc(var(--sail) + 8px);
+    border: none;
+    border-radius: 0px;
+    background: transparent;
 }
 
 .adl-sidebar-item {
