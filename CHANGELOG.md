@@ -59,6 +59,9 @@
 - Compact shell sidebars hide direct `.adl-sidebar-item-title` and
   `.adl-sidebar-item-subtitle` markup as well as wrapped content, so custom
   sidebar items keep an icon-only rail.
+- Popup dialogs constrain their border-box height to the viewport and safe-area
+  insets, keep their title and action buttons pinned, and scroll oversized body
+  content instead of overflowing off-screen.
 
 ## 3.3.1 - 2026-01-26
 

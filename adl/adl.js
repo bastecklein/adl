@@ -3314,8 +3314,13 @@ export function showDialog(options) {
 
     dialogTarget.innerHTML = "";
 
+    const isFlyout = !!(options.flyout && options.flyout.position);
+    const isPopup = !isFlyout && !options.holder;
+
     const gridInner = createClassedElement("div", "adl-dialog-inner");
     dialogTarget.appendChild(gridInner);
+
+    const contentBody = isPopup ? createClassedElement("div", "adl-dialog-body") : gridInner;
 
     if(options.title) {
         gridRows += " auto";
@@ -3350,7 +3355,7 @@ export function showDialog(options) {
 
         iconMessageLine.style.gridTemplateColumns = messageLineCols.trim();
 
-        gridInner.appendChild(iconMessageLine);
+        contentBody.appendChild(iconMessageLine);
     }
 
     if(options.input) {
@@ -3380,7 +3385,7 @@ export function showDialog(options) {
             currentDialogInput = inEle.value;
         };
 
-        gridInner.appendChild(inEle);
+        contentBody.appendChild(inEle);
     }
 
     if(options.list && options.list.length > 0) {
@@ -3397,7 +3402,7 @@ export function showDialog(options) {
             }
         }
 
-        gridInner.appendChild(listHolder);
+        contentBody.appendChild(listHolder);
     }
 
     if(options.slider) {
@@ -3408,11 +3413,11 @@ export function showDialog(options) {
         currentDialogSlider.max = options.slider.max || 100;
         currentDialogSlider.value = options.slider.value || 0;
 
-        gridInner.appendChild(currentDialogSlider);
+        contentBody.appendChild(currentDialogSlider);
 
         const sliderStatus = createClassedElement("div", "adl-dialog-slider-status");
         sliderStatus.innerHTML = options.slider.status || options.slider.value || "0";
-        gridInner.appendChild(sliderStatus);
+        contentBody.appendChild(sliderStatus);
 
         if(options.slider.onChange) {
             currentDialogSlider.oninput = function() {
@@ -3436,7 +3441,7 @@ export function showDialog(options) {
             currentDialogProgress.max = 100;
         }
         
-        gridInner.appendChild(currentDialogProgress);
+        contentBody.appendChild(currentDialogProgress);
     }
 
     if(options.customElement) {
@@ -3446,7 +3451,11 @@ export function showDialog(options) {
             gridRows += " auto";
         }
         
-        gridInner.appendChild(options.customElement);
+        contentBody.appendChild(options.customElement);
+    }
+
+    if(isPopup && contentBody.children.length > 0) {
+        gridInner.appendChild(contentBody);
     }
     
     if(showGenericCancelButton) {
@@ -3489,16 +3498,15 @@ export function showDialog(options) {
         gridInner.appendChild(buttonArea);
     }
 
-    if(options.flyout && options.flyout.position) {
+    if(isFlyout) {
         dialogTarget.classList.add("dialogFlyout" + options.flyout.position);
-    } else {
-        if(!options.holder) {
-            dialogTarget.classList.add("dialogPopup");
-        }
-        
+    } else if(!options.holder) {
+        dialogTarget.classList.add("dialogPopup");
     }
-    
-    gridInner.style.gridTemplateRows = gridRows.trim();
+
+    if(!isPopup) {
+        gridInner.style.gridTemplateRows = gridRows.trim();
+    }
 
     if(options.backgroundColor) {
         setElementBgFg(dialogTarget, options.backgroundColor);

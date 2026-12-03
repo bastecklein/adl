@@ -496,3 +496,9 @@ header. A centered title and action buttons have too little room left, and
 forcing them into the remaining sliver looks crowded. The primary toolbar is
 already the command surface on macOS, so moving the sidebar actions there keeps
 them reachable and leaves the traffic-light area visually clear.
+
+## 2026-12-03 — Popup dialogs pin header/buttons and scroll `.adl-dialog-body`
+
+**Decided:** Popup dialogs (`.dialogPopup`) use `display: flex; flex-direction: column; box-sizing: border-box;` with a `max-height` clamped to both `80vh`/`90vh` and the `.adl-overlay-host` viewport height minus safe-area insets. `showDialog()` wraps middle content (message, input, list, slider, progress, `customElement`) in `.adl-dialog-body` with `flex: 1 1 auto; min-height: 0; overflow: auto;` while keeping `.adl-dialog-title` and `.adl-dialog-buttons` pinned (`flex-shrink: 0`), with `overflow-y: auto` on `.dialogPopup .adl-dialog-inner` as a fallback. Flyouts and `options.holder` embedded dialogs keep their existing grid layout.
+
+**Why:** Removing `<dialog>` left `.dialogPopup[open] { display: flex; }` dead, so `.adl-dialog-inner` never shrank to the `max-height` of `.dialogPopup`, and `content-box` sizing allowed padding plus `90vh` to exceed short landscape phone viewports. Pinning title and buttons outside `.adl-dialog-body` ensures dismiss and action buttons stay reachable without scrolling past tall content, while bounding `.dialogPopup` to the fixed overlay host prevents viewport overflow even when mobile browser chrome makes `vh` larger than the visible area.
