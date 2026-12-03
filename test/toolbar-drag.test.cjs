@@ -109,7 +109,7 @@ function renderToolbar(items) {
     return host.children.find((child) => child.classList.contains("adl-toolbar"));
 }
 
-test("toolbar actions without type button are marked interactive for WCO drag regions", () => {
+test("toolbar actions without type button render with button styling and no-drag", () => {
     const toolbar = renderToolbar([
         { icon: "ic_fluent_search_20_regular", title: "Search", func() {} },
         { type: "button", icon: "ic_fluent_add_20_regular", title: "Add", func() {} },
@@ -119,7 +119,7 @@ test("toolbar actions without type button are marked interactive for WCO drag re
     assert.ok(toolbar);
 
     const untypedAction = toolbar.children[0];
-    assert.equal(untypedAction.classList.contains("adl-toolbar-button"), false);
+    assert.equal(untypedAction.classList.contains("adl-toolbar-button"), true);
     assert.equal(untypedAction.classList.contains("adl-toolbar-interactive"), true);
 
     const buttonAction = toolbar.children[1];

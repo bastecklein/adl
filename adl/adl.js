@@ -525,15 +525,17 @@ function createToolbarElement(item) {
         element.classList.add("adl-toolbar-item-center");
     }
 
-    if(item.type == "button") {
+    const interactive = !!(item.func || item.menu || item.customPopup);
+
+    if(item.type == "button" || interactive) {
         element.classList.add("adl-toolbar-button");
 
-        if(!item.func && !item.menu && !item.customPopup) {
+        if(!interactive) {
             element.classList.add("adl-toolbar-button-noaction");
         }
     }
 
-    if(item.func || item.menu || item.customPopup) {
+    if(interactive) {
         element.classList.add("adl-toolbar-interactive");
     }
 
