@@ -52,6 +52,9 @@
 
 ### Fixed
 
+- Toolbar actions with a `func`, `menu` or `customPopup` are excluded from the
+  WCO window drag region even when they omit `type: "button"`. Sidebar header
+  actions and their toolbar fallback stay clickable on Linux and macOS.
 - The app shell applies the safe-area insets to its chrome, tab strip, content,
   sidebar, bottom bar and ad unit.
 - Linux-style PWAs keep `meta[name=theme-color]` in sync with the toolbar

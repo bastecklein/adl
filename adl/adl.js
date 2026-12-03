@@ -510,6 +510,8 @@ function createToolbarElement(item) {
 
         if(item.center) {
             holder.classList.add("adl-toolbar-item-center");
+        } else {
+            holder.classList.add("adl-toolbar-interactive");
         }
 
         holder.appendChild(item.element);
@@ -529,6 +531,10 @@ function createToolbarElement(item) {
         if(!item.func && !item.menu && !item.customPopup) {
             element.classList.add("adl-toolbar-button-noaction");
         }
+    }
+
+    if(item.func || item.menu || item.customPopup) {
+        element.classList.add("adl-toolbar-interactive");
     }
 
     if(item.title) {

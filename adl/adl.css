@@ -449,7 +449,8 @@ textarea.adl {
     padding-right: calc(100vw - (env(titlebar-area-x) + env(titlebar-area-width) + var(--sair)));
 }
 
-.adl-main-app-toolbar .adl-toolbar-button {
+.adl-main-app-toolbar .adl-toolbar-button,
+.adl-main-app-toolbar .adl-toolbar-interactive {
     app-region: no-drag;
     -webkit-app-region: no-drag;
 }
@@ -464,7 +465,8 @@ textarea.adl {
     -webkit-app-region: drag;
 }
 
-.adl-window-drag .adl-toolbar-button {
+.adl-window-drag .adl-toolbar-button,
+.adl-window-drag .adl-toolbar-interactive {
     app-region: no-drag;
     -webkit-app-region: no-drag;
 }
