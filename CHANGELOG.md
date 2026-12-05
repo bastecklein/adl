@@ -58,6 +58,10 @@
   WCO window drag region.
 - The app shell applies the safe-area insets to its chrome, tab strip, content,
   sidebar, bottom bar and ad unit.
+- The shell no longer double-pads the bottom inset when an in-page banner is
+  showing: an in-shell `adhelper` banner leaves `--saib` to the ad unit row. An
+  empty ad unit now returns the inset to the content or bottom bar instead of
+  losing it.
 - Linux-style PWAs keep `meta[name=theme-color]` in sync with the toolbar
   (`--adl-headerbar-bg`) in light and dark mode.
 - Compact shell sidebars hide direct `.adl-sidebar-item-title` and

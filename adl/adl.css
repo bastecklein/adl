@@ -1575,6 +1575,17 @@ html:not(.adl-wco) .adl-app-split .adl-app-chrome {
     padding-bottom: 0;
 }
 
+/*
+ * An ad unit that is empty (premium, a host-owned banner, TV, or no ad) is
+ * display:none, so the bottom inset belongs to the next visible row instead.
+ * adhelper fills the unit after addAppShell() returns, which is why this is a
+ * structural check rather than a one-time decision at shell creation.
+ */
+.adl-app-has-adunit:not(:has(> .adl-app-adunit:not(:empty))) .adl-app-content,
+.adl-app-has-adunit:not(:has(> .adl-app-adunit:not(:empty))) .adl-app-bottombar {
+    padding-bottom: var(--saib);
+}
+
 .adl-app-adunit {
     padding-left: var(--sail);
     padding-right: var(--sair);

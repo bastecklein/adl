@@ -502,3 +502,18 @@ them reachable and leaves the traffic-light area visually clear.
 **Decided:** Popup dialogs (`.dialogPopup`) use `display: flex; flex-direction: column; box-sizing: border-box;` with a `max-height` clamped to both `80vh`/`90vh` and the `.adl-overlay-host` viewport height minus safe-area insets. `showDialog()` wraps middle content (message, input, list, slider, progress, `customElement`) in `.adl-dialog-body` with `flex: 1 1 auto; min-height: 0; overflow: auto;` while keeping `.adl-dialog-title` and `.adl-dialog-buttons` pinned (`flex-shrink: 0`), with `overflow-y: auto` on `.dialogPopup .adl-dialog-inner` as a fallback. Flyouts and `options.holder` embedded dialogs keep their existing grid layout.
 
 **Why:** Removing `<dialog>` left `.dialogPopup[open] { display: flex; }` dead, so `.adl-dialog-inner` never shrank to the `max-height` of `.dialogPopup`, and `content-box` sizing allowed padding plus `90vh` to exceed short landscape phone viewports. Pinning title and buttons outside `.adl-dialog-body` ensures dismiss and action buttons stay reachable without scrolling past tall content, while bounding `.dialogPopup` to the fixed overlay host prevents viewport overflow even when mobile browser chrome makes `vh` larger than the visible area.
+
+## 2026-12-05 — The ad unit row owns the bottom inset; in-shell banners defer to it
+
+**Decided:** `.adl-app-adunit` keeps `padding-bottom: var(--saib)`. When the ad
+unit is empty — premium, a host-owned banner, TV, or no ad — the shell returns
+the inset to `.adl-app-content` or `.adl-app-bottombar` with a structural
+`:has()` rule. `adhelper` stops adding its own bottom inset when its banner
+target is `.adl-app-adunit`; banners rendered outside the shell keep it.
+
+**Why:** Measured with `--saib: 34px`, the shell ad row and an in-shell
+`.adh-native-banner` each applied 34px, so the row was double-padded. With an
+empty ad unit the row is `display:none`, which left the content with no bottom
+inset at all. The shell owns frame insets (2026-11-28 decision), so the embedded
+banner must defer to the shell; the empty-row rule has to be structural because
+`adhelper` fills the unit after `addAppShell()` returns.
