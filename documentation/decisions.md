@@ -517,3 +517,13 @@ empty ad unit the row is `display:none`, which left the content with no bottom
 inset at all. The shell owns frame insets (2026-11-28 decision), so the embedded
 banner must defer to the shell; the empty-row rule has to be structural because
 `adhelper` fills the unit after `addAppShell()` returns.
+
+## 2026-12-07 — No divider between Linux primary and secondary toolbars
+
+**Decided:** Remove `border-top: 1px solid var(--adl-headerbar-border)` from
+`html.adl-linux .adl-app-secondary-toolbar`.
+
+**Why:** Consistent with the 2026-11-28 decision to avoid permanent header
+dividers on Linux, a horizontal rule between the primary and secondary toolbars
+added visual noise on every two-toolbar app. Without the border, both rows form
+one unified header surface and keep only the scroll-edge shadow underneath.

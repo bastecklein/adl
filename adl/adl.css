@@ -1064,7 +1064,6 @@ textarea.adl {
 
 html.adl-linux .adl-app-secondary-toolbar {
     background-color: var(--adl-headerbar-bg);
-    border-top: 1px solid var(--adl-headerbar-border);
 }
 
 .adl-app-tab-strip {

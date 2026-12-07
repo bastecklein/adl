@@ -49,6 +49,8 @@
 - Linux auto titles now center in the content column when a split sidebar is
   visible, and WCO toolbar padding uses the viewport width so browser/PWA window
   controls are not covered.
+- Removed the top hairline border on Linux `.adl-app-secondary-toolbar` so the
+  primary and secondary toolbars merge cleanly without a dividing line.
 
 ### Fixed
 
