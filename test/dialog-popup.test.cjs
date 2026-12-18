@@ -242,6 +242,20 @@ test("flyouts and embedded dialogs keep direct grid layout without dialogPopup",
     assert.equal(holderInner.style.gridTemplateRows, "auto auto");
 });
 
+test("flyout CSS constrains custom content and fills phone widths", () => {
+    const css = readFileSync(path.join(__dirname, "../adl/adl.css"), "utf8");
+
+    const innerBlock = css.match(/\.dialogFlyoutright \.adl-dialog-inner,\s*\.dialogFlyoutleft \.adl-dialog-inner\s*\{[^}]*\}/);
+    assert.ok(innerBlock);
+    assert.match(innerBlock[0], /grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+    assert.match(innerBlock[0], /height:\s*100%;/);
+
+    const phoneBlock = css.match(/@media \(max-width:\s*650px\)\s*\{[\s\S]*?\.dialogFlyoutleft,\s*\.dialogFlyoutright\s*\{[^}]*\}/);
+    assert.ok(phoneBlock);
+    assert.match(phoneBlock[0], /width:\s*min\(100vw,\s*420px\);/);
+    assert.match(phoneBlock[0], /box-sizing:\s*border-box;/);
+});
+
 test("popup dialog CSS constrains height as a flex column and scrolls .adl-dialog-body", () => {
     const css = readFileSync(path.join(__dirname, "../adl/adl.css"), "utf8");
 

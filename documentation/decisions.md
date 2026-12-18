@@ -527,3 +527,9 @@ banner must defer to the shell; the empty-row rule has to be structural because
 dividers on Linux, a horizontal rule between the primary and secondary toolbars
 added visual noise on every two-toolbar app. Without the border, both rows form
 one unified header surface and keep only the scroll-edge shadow underneath.
+
+## 2026-12-18 — Side flyouts fit phone widths and constrain custom content
+
+**Decided:** Flyout inner grids get a `minmax(0, 1fr)` column and `box-sizing: border-box` with `height: 100%`, and their direct children get `min-width: 0; min-height: 0`. At `max-width: 650px`, left/right flyouts become `width: min(100vw, 420px); max-width: 100vw; height: 100%; padding: 12px; box-sizing: border-box;`.
+
+**Why:** Fixed 264px side flyouts plus `.adl-dialog` horizontal padding left custom iframe content (the account login panel) in a very narrow grid track on phones, clipping the form/logo. Bounding the flyout inner grid prevents replaced/custom children from overflowing the track, and expanding the side flyout to phone width gives login/list flyouts room without changing desktop widths.

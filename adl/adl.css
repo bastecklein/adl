@@ -285,6 +285,7 @@ textarea.adl {
     display: grid;
     overflow: hidden;
     width: 100%;
+    box-sizing: border-box;
 }
 
 .dialogPopup .adl-dialog-inner {
@@ -308,7 +309,14 @@ textarea.adl {
 .dialogFlyoutright .adl-dialog-inner, .dialogFlyoutleft .adl-dialog-inner {
     padding-top: var(--sait);
     padding-bottom: var(--saib);
-    height: calc(100% - calc(var(--sait) + var(--saib)));
+    height: 100%;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.dialogFlyoutright .adl-dialog-inner > *,
+.dialogFlyoutleft .adl-dialog-inner > * {
+    min-width: 0;
+    min-height: 0;
 }
 
 .dialogFlyoutright .adl-dialog-inner {
@@ -910,6 +918,17 @@ textarea.adl {
         margin-bottom: max(8px, var(--saib, 0px));
         max-height: 90vh;
         max-height: min(90vh, calc(100% - max(8px, var(--sait, 0px)) - max(8px, var(--saib, 0px))));
+    }
+}
+
+@media (max-width: 650px) {
+    .dialogFlyoutleft,
+    .dialogFlyoutright {
+        width: min(100vw, 420px);
+        max-width: 100vw;
+        height: 100%;
+        padding: 12px;
+        box-sizing: border-box;
     }
 }
 
