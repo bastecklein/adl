@@ -533,3 +533,11 @@ one unified header surface and keep only the scroll-edge shadow underneath.
 **Decided:** Flyout inner grids get a `minmax(0, 1fr)` column and `box-sizing: border-box` with `height: 100%`, and their direct children get `min-width: 0; min-height: 0`. At `max-width: 650px`, left/right flyouts become `width: min(100vw, 420px); max-width: 100vw; height: 100%; padding: 12px; box-sizing: border-box;`.
 
 **Why:** Fixed 264px side flyouts plus `.adl-dialog` horizontal padding left custom iframe content (the account login panel) in a very narrow grid track on phones, clipping the form/logo. Bounding the flyout inner grid prevents replaced/custom children from overflowing the track, and expanding the side flyout to phone width gives login/list flyouts room without changing desktop widths.
+
+**Resolved (2026-12-18):** The flyout widening and grid overrides were reverted; the clipping was caused by a cross-origin iframe viewport issue in mobile/device emulation, fixed in AAL with a same-origin `srcdoc` login frame. See “Revert phone side-flyout widening” below.
+
+## 2026-12-18 — Revert phone side-flyout widening
+
+**Decided:** Restore the original side-flyout width (`--flyoutWidth: 264px`) and original `.adl-dialog-inner` sizing/grid rules. Remove the `<=650px` full-width flyout override and its regression test.
+
+**Why:** Widening side flyouts to `min(100vw, 420px)` made mobile flyouts too wide and did not fix the clipped account login form. The login iframe's viewport was being divided by `devicePixelRatio` when cross-origin under mobile/device emulation, which is fixed in AAL by rendering the login document in a same-origin `srcdoc` frame instead of changing ADL flyout dimensions.
