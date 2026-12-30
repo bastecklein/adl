@@ -74,6 +74,8 @@
 - Popup dialogs constrain their border-box height to the viewport and safe-area
   insets, keep their title and action buttons pinned, and scroll oversized body
   content instead of overflowing off-screen.
+- Dialog messages (`.adl-dialog-message`) now preserve `\n` line breaks via
+  `white-space: pre-line`.
 
 ## 3.3.1 - 2026-01-26
 

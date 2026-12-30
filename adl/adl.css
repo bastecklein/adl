@@ -373,6 +373,7 @@ textarea.adl {
 .adl-dialog-message {
     min-width: 0;
     overflow-wrap: break-word;
+    white-space: pre-line;
 }
 
 .adl-dialog-input {

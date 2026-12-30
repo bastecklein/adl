@@ -258,4 +258,8 @@ test("popup dialog CSS constrains height as a flex column and scrolls .adl-dialo
     assert.ok(bodyBlock);
     assert.match(bodyBlock[0], /min-height:\s*0;/);
     assert.match(bodyBlock[0], /overflow:\s*auto;/);
+
+    const messageBlock = css.match(/\.adl-dialog-message\s*\{[^}]*\}/);
+    assert.ok(messageBlock);
+    assert.match(messageBlock[0], /white-space:\s*pre-line;/);
 });
