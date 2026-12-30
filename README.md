@@ -190,6 +190,11 @@ view/card surface. `"view"` uses the white `--adl-view-bg` for the same frame,
 matching a file grid or media view. `"auto"` is grouped on Linux and view
 elsewhere. The Linux PWA meta theme colour follows the chosen surface.
 
+Outside Linux, an app shell page gets a default `--standardBG` body background
+so dark mode covers the page even without a legacy `.adl-backdrop` wrapper.
+Transparent macOS windows are excluded so split-sidebar vibrancy can still show
+through.
+
 On Linux/macOS split chrome, the sidebar header gets its own scroll-edge shadow
 when the sidebar body scrolls. Pass `sidebar.scrollElement` when the app owns the
 scrolling element; otherwise the shell captures scroll events from the sidebar

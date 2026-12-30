@@ -983,6 +983,16 @@ textarea.adl {
 
 /* App shell */
 
+/*
+ * App shell page surface fallback. Linux paints the window surface on body via
+ * html.adl-linux; elsewhere a shell without a legacy .adl-backdrop wrapper
+ * would leave the host page white in dark mode. Keep transparent macOS windows
+ * untouched so split-sidebar vibrancy can show through.
+ */
+html:not(.adl-linux):not(.adl-transparent-window) body:has(.adl-app-shell) {
+    background-color: var(--standardBG);
+}
+
 .adl-app-shell {
     display: grid;
     grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;

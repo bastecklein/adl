@@ -541,3 +541,9 @@ one unified header surface and keep only the scroll-edge shadow underneath.
 **Decided:** Restore the original side-flyout width (`--flyoutWidth: 264px`) and original `.adl-dialog-inner` sizing/grid rules. Remove the `<=650px` full-width flyout override and its regression test.
 
 **Why:** Widening side flyouts to `min(100vw, 420px)` made mobile flyouts too wide and did not fix the clipped account login form. The login iframe's viewport was being divided by `devicePixelRatio` when cross-origin under mobile/device emulation, which is fixed in AAL by rendering the login document in a same-origin `srcdoc` frame instead of changing ADL flyout dimensions.
+
+## 2026-12-30 — App shell provides a themed fallback body background outside Linux
+
+**Decided:** Add `html:not(.adl-linux):not(.adl-transparent-window) body:has(.adl-app-shell) { background-color: var(--standardBG); }` so app shell pages get a themed page background on non-Linux platforms. Keep the Linux `html.adl-linux body` rule and exclude transparent macOS windows.
+
+**Why:** The shell owns the page frame and the dark theme sets `--standardBG`, but only Linux had a body background rule. Apps migrated to `addAppShell()` without the legacy `.adl-backdrop` wrapper showed the host page as white behind dark chrome and transparent content on Android and other platforms. A body-level fallback sits behind app wrapper/backdrop styles, letting existing custom surfaces still paint over it while making the shell self-contained in dark mode. Excluding `.adl-transparent-window` preserves macOS split-sidebar vibrancy.

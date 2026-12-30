@@ -56,6 +56,9 @@
 
 ### Fixed
 
+- App shell pages without a legacy `.adl-backdrop` wrapper get a
+  `--standardBG` body background on non-Linux platforms instead of showing a
+  white page in dark mode. Linux and transparent macOS windows are unchanged.
 - Toolbar actions with a `func`, `menu` or `customPopup` now render with button
   styling even when they omit `type: "button"`, so sidebar header actions and
   their toolbar fallback get the normal hover/active states and sit outside the
