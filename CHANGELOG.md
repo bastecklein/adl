@@ -4,6 +4,8 @@
 
 ### Added
 
+- Toolbar items accept `selected`, which highlights the button and sets
+  `aria-pressed`. Use it for buttons that switch between views.
 - `adl.addTabs()` renders app-owned tabs with icons, unsaved state, close and
   optional new-tab controls, roving keyboard focus and horizontal overflow.
 - `adl.addAppShell()` accepts a `tabs` config and places tabs in the header on

@@ -539,6 +539,11 @@ function createToolbarElement(item) {
         element.classList.add("adl-toolbar-interactive");
     }
 
+    if("selected" in item) {
+        element.classList.toggle("adl-toolbar-button-selected", !!item.selected);
+        element.setAttribute("aria-pressed", item.selected ? "true" : "false");
+    }
+
     if(item.title) {
         element.title = item.title;
     }

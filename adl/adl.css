@@ -538,6 +538,10 @@ textarea.adl {
     opacity: 0.5;
 }
 
+.adl-toolbar-button.adl-toolbar-button-selected {
+    background-color: var(--hoverColor);
+}
+
 .adl-icon {
     user-select: none;
 }
